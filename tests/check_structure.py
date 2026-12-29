@@ -27,6 +27,14 @@ def check_adr(path, label):
     return check_sections(path, label, headings)["Decision"]
 
 
+def check_topics(decision, label, required):
+    parts = re.split(r"^### (.+)$", decision, flags=re.M)
+    topics = dict(zip(parts[1::2], parts[2::2]))
+    for topic in required:
+        if not topics.get(topic, "").strip():
+            raise ValueError(f"Missing or empty {label} topic: {topic}")
+
+
 def check(root):
     modules = root / "modules"
     expected = {"champions-" + name for name in NAMES}
@@ -42,6 +50,16 @@ def check(root):
     check_adr(pipeline, "ADR 003")
     api = guide.with_name("002-public-api.md")
     decision = check_adr(api, "ADR 002")
+    check_topics(decision, "API", (
+        "Facade and languages", "Defaults and limits",
+        "Synchronous calls and asynchronous delivery",
+        "Timestamps and ordering", "Cancellation and errors", "Examples",
+    ))
+    versioning = guide.with_name("005-versioning.md")
+    check_topics(check_adr(versioning, "ADR 005"), "versioning", (
+        "Release numbers", "Public API", "Binary ABI", "Schemas", "Profiles",
+        "Models", "Compatibility checks", "Deprecation", "Breaking changes",
+    ))
     errors = guide.with_name("004-errors-and-logging.md")
     policy = check_adr(errors, "ADR 004")
     for heading in ("Status and recovery", "Structured diagnostics", "Privacy",
@@ -58,20 +76,13 @@ def check(root):
         "status": "decode_error", "timestamp_ms": None,
     }:
         raise ValueError("Invalid diagnostic example")
-    parts = re.split(r"^### (.+)$", decision, flags=re.M)
-    topics = dict(zip(parts[1::2], parts[2::2]))
-    for topic in ("Facade and languages", "Defaults and limits",
-                  "Synchronous calls and asynchronous delivery",
-                  "Timestamps and ordering", "Cancellation and errors", "Examples"):
-        if not topics.get(topic, "").strip():
-            raise ValueError(f"Missing or empty API topic: {topic}")
 
     security = root / "SECURITY.md"
     check_sections(security, "security policy", (
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
-    for path in [root / "README.md", security, guide, template, api, pipeline, errors,
+    for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
                  root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():

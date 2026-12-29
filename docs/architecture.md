@@ -50,7 +50,7 @@ errors and cancellation before asynchronous use. See the proposed
 ## Recording a decision
 
 Copy the [ADR template](adr-template.md) into this directory using the next
-unused number, for example `004-frame-ownership.md`. Replace the prompts,
+unused number, for example `006-frame-ownership.md`. Replace the prompts,
 explain inapplicable sections and submit the proposal for review. Keep the
 status Proposed while required evidence or approvals are missing. Record
 Accepted or Rejected with the review outcome. When replacing an accepted

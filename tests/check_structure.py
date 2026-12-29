@@ -77,15 +77,24 @@ def check(root):
     }:
         raise ValueError("Invalid diagnostic example")
 
+    contributing = root / "CONTRIBUTING.md"
+    check_sections(contributing, "contribution guide", (
+        "Local setup", "Test expectations", "Pull request scope",
+    ))
+    for name in ("bug", "feature", "contribution"):
+        path = root / ".github/ISSUE_TEMPLATE" / f"{name}.md"
+        if not re.match(r"^---\nname: \S.*\nabout: \S.*\n---\n\s*\S", path.read_text(encoding="utf8")):
+            raise ValueError(f"Invalid issue template: {name}")
+
     security = root / "SECURITY.md"
     check_sections(security, "security policy", (
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 root / "fixtures/README.md"]:
+                 contributing, root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
-            if "://" not in link and not (path.parent / link).exists():
+            if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
                 raise ValueError(f"Broken link in {path}: {link}")
 
     graph = {}

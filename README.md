@@ -109,6 +109,8 @@ memory injection, and traffic interception are out of scope.
 
 ## Explore and verify the repository
 
+See [Contributing](CONTRIBUTING.md) to report a bug, propose work or prepare a pull request.
+
 See the [module boundaries and verification guide](docs/architecture.md)
 for the recognition pipeline and dependency rules. To run the repository
 checks with Git and Python 3.13 installed, use a fresh clone.

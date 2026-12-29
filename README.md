@@ -19,6 +19,8 @@ for reporting instructions, version support and safe input handling.
 
 ## Native build
 
+See [ADR 003](docs/003-dependencies.md) for reproducible native dependency setup and updates.
+
 Use CMake 3.23 or newer and a C++20 compiler with standard library support
 for `std::span`. Configuration rejects missing C++20 compiler support.
 Compilation checks the library in each module. On Windows with Visual Studio

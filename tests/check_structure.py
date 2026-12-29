@@ -37,6 +37,8 @@ def check(root):
     document = guide.read_text(encoding="utf8")
     template = guide.with_name("adr-template.md")
     check_adr(template, "ADR template")
+    pipeline = guide.with_name("003-offline-pipeline.md")
+    check_adr(pipeline, "ADR 003")
     api = guide.with_name("002-public-api.md")
     decision = check_adr(api, "ADR 002")
     parts = re.split(r"^### (.+)$", decision, flags=re.M)
@@ -52,7 +54,8 @@ def check(root):
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
-    for path in [root / "README.md", security, guide, template, api, root / "fixtures/README.md"]:
+    for path in [root / "README.md", security, guide, template, api, pipeline,
+                 root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

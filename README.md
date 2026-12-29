@@ -15,8 +15,18 @@ git clone https://github.com/FSeravat/champions-battle-sdk.git
 
 This repository is initialized but does not yet contain SDK implementation,
 public APIs, builds, or tests. Windows x64 and Android ARM64 are intended release
-targets, not currently verified builds. A license and the SDK's module structure
-and build tooling are separate future work.
+targets, not currently verified builds. Module structure and build tooling
+remain future work.
+
+## License and affiliation
+
+Apache-2.0 is proposed and pending approval. This repository makes no
+Apache-2.0 license grant. See the [license review](LICENSE-REVIEW.md).
+
+Champions Battle SDK is an independent, unofficial project. It is unaffiliated
+with and has no endorsement from The Pokémon Company, Nintendo, Game Freak,
+or Creatures. The project claims no ownership of Pokémon names, trademarks,
+artwork, or game content and grants no rights to them.
 
 ## Initialization verification
 

@@ -40,6 +40,9 @@ errors and cancellation before asynchronous use. See the proposed
 [data layers and dependency choices](003-offline-pipeline.md).
 The proposed [native memory conventions](006-native-memory.md) expand buffer
 ownership, allocator boundaries, callback retention and disposal invariants.
+The proposed [initial JSON event contract](007-json-events.md) separates raw
+evidence, interpretation, state and optional local export. Its versioned schema
+introduces no runtime API or serializer dependency.
 
 ## Supporting directories
 

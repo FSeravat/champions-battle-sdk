@@ -23,8 +23,34 @@ See [ADR 003](docs/003-dependencies.md) for reproducible native dependency setup
 
 Use CMake 3.23 or newer and a C++20 compiler with standard library support
 for `std::span`. Configuration rejects missing C++20 compiler support.
-Compilation checks the library in each module. On Windows with Visual Studio
-2022 and the C++ workload, run from the repository root
+Compilation checks the library in each module. Run the configure and build
+commands for your chosen preset from the repository root. The presets are
+defined in `CMakePresets.json`.
+
+| Target | Development | Release | Runtime |
+| --- | --- | --- | --- |
+| Visual Studio 2022 with C++ tools, x64 | `windows-debug` | `windows-release` | Dynamic MSVC CRT (/MDd in Debug, /MD in Release) |
+| Android NDK with Ninja, arm64-v8a, API 24 | `android-debug` | `android-release` | Static libc++ |
+
+```sh
+cmake --preset windows-debug
+cmake --build --preset windows-debug
+cmake --preset android-release
+cmake --build --preset android-release
+```
+
+Use the same name for both steps. Each preset has its own single configuration
+in `build/<preset>`. Unknown names and the explicit empty form `--preset=` fail;
+`--preset ""` may instead configure without a preset. Android requires
+`ANDROID_NDK_HOME` pointing to the NDK root. A missing toolchain or generator
+fails configuration. These settings are build defaults, with distribution
+requirements tracked in the [platform matrix](PLATFORMS.md).
+
+In a clean checkout, run `python tests/check_presets.py windows` or
+`python3 tests/check_presets.py android` to build both modes and check their
+cached settings and invalid names. Android checks cross-compile only.
+
+The existing manual Windows build and install workflow remains available.
 
 ```sh
 cmake -S . -B build -A x64

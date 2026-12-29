@@ -15,16 +15,23 @@ class StructureTests(unittest.TestCase):
         for folder in ("modules", "docs", "bindings", "samples", "fixtures"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "README.md", self.root)
+        shutil.copy(ROOT / "CONTRIBUTING.md", self.root)
+        shutil.copy(ROOT / "CODE_OF_CONDUCT.md", self.root)
         shutil.copy(ROOT / "SECURITY.md", self.root)
         shutil.copy(ROOT / "PLATFORMS.md", self.root)
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
         (self.root / "tests").mkdir()
-        for folder in ("tests/consumer", ".github/workflows"):
+        for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
         self.core = self.root / "modules/champions-core"
         check(self.root)
+
+    def test_empty_issue_template(self):
+        (self.root / ".github/ISSUE_TEMPLATE/bug.md").write_text("", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "Invalid issue template: bug"):
+            check(self.root)
 
     def test_versioning_policy(self):
         path = self.root / "docs/005-versioning.md"

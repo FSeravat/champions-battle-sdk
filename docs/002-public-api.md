@@ -20,6 +20,8 @@ contract, with blocking completion available to synchronous callers.
 ## Decision
 
 These conventions guide future interfaces. No symbols or layouts ship yet.
+See the proposed [native memory conventions](006-native-memory.md) for
+buffer ownership, allocator boundaries, retention and disposal details.
 
 ### Facade and languages
 

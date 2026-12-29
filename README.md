@@ -18,6 +18,8 @@ Report suspected vulnerabilities privately. See the [security policy](SECURITY.m
 for reporting instructions, version support and safe input handling.
 See the proposed [versioning and compatibility policy](docs/005-versioning.md)
 for release numbers, compatibility checks and migration rules.
+See the proposed [native memory conventions](docs/006-native-memory.md)
+for buffer ownership, handle lifetimes and cleanup across language boundaries.
 
 ## Native build
 

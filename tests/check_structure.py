@@ -1,4 +1,5 @@
 """Check the documented SDK boundaries without a native toolchain."""
+import json
 import re
 from pathlib import Path
 
@@ -41,6 +42,22 @@ def check(root):
     check_adr(pipeline, "ADR 003")
     api = guide.with_name("002-public-api.md")
     decision = check_adr(api, "ADR 002")
+    errors = guide.with_name("004-errors-and-logging.md")
+    policy = check_adr(errors, "ADR 004")
+    for heading in ("Status and recovery", "Structured diagnostics", "Privacy",
+                    "Callback isolation"):
+        if not re.search(rf"^### {heading}\n\s*[^#\s]", policy, re.M):
+            raise ValueError(f"Missing or empty error topic: {heading}")
+    codes = set(re.findall(r"^\| ([a-z_]+) \|", policy, re.M))
+    api_codes = set(re.findall(r"`([a-z][a-z_]*)`", decision))
+    if codes != api_codes:
+        raise ValueError(f"Inconsistent error statuses: {codes ^ api_codes}")
+    samples = re.findall(r"```json\n(.*?)\n```", policy, re.S)
+    if len(samples) != 1 or json.loads(samples[0]) != {
+        "mode": "batch", "stage": "decode", "severity": "error",
+        "status": "decode_error", "timestamp_ms": None,
+    }:
+        raise ValueError("Invalid diagnostic example")
     parts = re.split(r"^### (.+)$", decision, flags=re.M)
     topics = dict(zip(parts[1::2], parts[2::2]))
     for topic in ("Facade and languages", "Defaults and limits",
@@ -54,7 +71,7 @@ def check(root):
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
-    for path in [root / "README.md", security, guide, template, api, pipeline,
+    for path in [root / "README.md", security, guide, template, api, pipeline, errors,
                  root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():

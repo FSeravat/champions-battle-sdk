@@ -2,6 +2,8 @@
 
 ## Decision
 
+See [proposed error handling and logging conventions](004-errors-and-logging.md).
+
 Keep one native C++20 recognition pipeline for both release targets in the
 [platform matrix](../PLATFORMS.md). Each directory below owns its private
 implementation and lists its allowed direct dependencies. These are logical

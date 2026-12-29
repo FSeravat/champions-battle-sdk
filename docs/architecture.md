@@ -38,6 +38,8 @@ Future APIs must specify frame ownership, bounded queues, callback threads,
 errors and cancellation before asynchronous use. See the proposed
 [public API conventions](002-public-api.md) and the proposed
 [data layers and dependency choices](003-offline-pipeline.md).
+The proposed [native memory conventions](006-native-memory.md) expand buffer
+ownership, allocator boundaries, callback retention and disposal invariants.
 
 ## Supporting directories
 
@@ -50,7 +52,7 @@ errors and cancellation before asynchronous use. See the proposed
 ## Recording a decision
 
 Copy the [ADR template](adr-template.md) into this directory using the next
-unused number, for example `006-frame-ownership.md`. Replace the prompts,
+unused number, for example `007-frame-ownership.md`. Replace the prompts,
 explain inapplicable sections and submit the proposal for review. Keep the
 status Proposed while required evidence or approvals are missing. Record
 Accepted or Rejected with the review outcome. When replacing an accepted

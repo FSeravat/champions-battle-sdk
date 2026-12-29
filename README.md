@@ -18,6 +18,8 @@ Report suspected vulnerabilities privately. See the [security policy](SECURITY.m
 for reporting instructions, version support and safe input handling.
 See the proposed [versioning and compatibility policy](docs/005-versioning.md)
 for release numbers, compatibility checks and migration rules.
+See the proposed [native memory conventions](docs/006-native-memory.md)
+for buffer ownership, handle lifetimes and cleanup across language boundaries.
 
 ## Native build
 
@@ -76,6 +78,43 @@ Use `find_package(ChampionsBattleSDK CONFIG REQUIRED)` and link
 defines CHAMPIONS_BUILD_BATCH as 0 or 1. The static archive contains
 compile checks only. See [native CI](.github/workflows/native.yml) for
 the Android ARM64 cross-build command. API 24 is a test configuration.
+
+## Native smoke tests
+
+`CHAMPIONS_BUILD_TESTS` defaults to `OFF`. Use a separate native build
+directory and set it to `ON` to enable GoogleTest. Empty values, other
+spellings and enabling tests while cross-compiling fail configuration.
+The Windows x64 CI setup uses the pinned [vcpkg checkout](docs/003-dependencies.md).
+Run these commands in PowerShell from the repository root with a fresh
+bootstrap destination. Dependency setup needs network access.
+
+```powershell
+New-Item -ItemType Directory -Force build
+python tools/bootstrap.py build/vcpkg
+$toolchain = "$PWD/build/vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake -S . -B build/smoke -A x64 -DCHAMPIONS_BUILD_TESTS=ON "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows
+cmake --build build/smoke --config Release
+ctest --test-dir build/smoke -C Release -N
+ctest --test-dir build/smoke -C Release --output-on-failure --no-tests=error
+```
+
+For an offline build with GoogleTest 1.17.0 already installed, replace
+the two toolchain arguments with `-DCMAKE_PREFIX_PATH=<install-prefix>`.
+A missing or mismatched package fails configuration. The SDK never links
+or installs GoogleTest. Leave tests off for Android cross-builds.
+
+CTest discovers the cases at test time. Each runs in its own process with
+a ten-second timeout and needs no devices, media or network. The cases
+check that Live exists and the public Batch flag matches the compiled
+targets. Use `-R BatchMatchesTarget` to select just the Batch check.
+An empty selection or failed assertion returns a nonzero exit status
+with the run command above.
+
+Run the full [Windows CI check](.github/workflows/native.yml) with
+`python tests/check_build.py --smoke -A x64 "-DCMAKE_TOOLCHAIN_FILE=$toolchain" -DVCPKG_TARGET_TRIPLET=x64-windows`.
+It checks both Batch configurations and their installed consumers, verifies
+individual test filters and forces a flag mismatch in a temporary build
+to confirm that an assertion failure reaches CTest.
 
 ## Offline extraction and planned outputs
 

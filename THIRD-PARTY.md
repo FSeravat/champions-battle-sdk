@@ -12,6 +12,8 @@ x64 or Android ARM64 package was available to inspect.
 | --- | --- | --- | --- | --- |
 | SDK libraries (direct and transitive) | None declared | N/A | Nothing bundled | None requested |
 | CI dependency manager | [vcpkg](https://github.com/microsoft/vcpkg/tree/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0), upstream bootstrap, both targets | [MIT](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/LICENSE.txt) | Nothing bundled, binary redistribution unreviewed | Proposed |
+| Optional native tests | [GoogleTest 1.17.0#1](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/gtest/portfile.cmake), source digest and patches in the pinned port | [BSD-3-Clause](https://github.com/google/googletest/blob/v1.17.0/LICENSE) | No SDK redistribution. Retain notices, conditions and disclaimer if redistributed. No endorsement without permission. | Test evaluation only, approval pending |
+| GoogleTest build helpers | [vcpkg-cmake 2024-04-23](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/vcpkg-cmake/vcpkg.json) and [vcpkg-cmake-config 2024-05-23](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/vcpkg-cmake-config/vcpkg.json) | MIT | Host tools only, nothing bundled | Approval pending |
 | Development checks only | PyPI clang-format and clang-tidy 18.1.8 ([pins](tests/requirements-quality.txt)) | Wheel metadata reports Apache 2.0 | Nothing bundled, redistribution review pending | No distribution approval claimed |
 | Models and weights | None present | N/A | Nothing bundled | None requested |
 | Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |

@@ -1,4 +1,14 @@
 cmake_minimum_required(VERSION 3.23)
+
+# vcpkg reads manifest features when project() loads the toolchain.
+option(CHAMPIONS_BUILD_TESTS "Build native SDK smoke tests" OFF)
+if(NOT CHAMPIONS_BUILD_TESTS MATCHES "^(ON|OFF)$")
+    message(FATAL_ERROR "CHAMPIONS_BUILD_TESTS must be ON or OFF")
+endif()
+if(CHAMPIONS_BUILD_TESTS)
+    list(APPEND VCPKG_MANIFEST_FEATURES tests)
+endif()
+
 project(ChampionsBattleSDK LANGUAGES CXX)
 
 include(GNUInstallDirs)
@@ -62,3 +72,11 @@ install(TARGETS champions-sdk EXPORT ChampionsTargets
 install(EXPORT ChampionsTargets NAMESPACE Champions::
     FILE ChampionsBattleSDKConfig.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ChampionsBattleSDK)
+
+if(CHAMPIONS_BUILD_TESTS)
+    if(CMAKE_CROSSCOMPILING)
+        message(FATAL_ERROR "CHAMPIONS_BUILD_TESTS requires a native build")
+    endif()
+    enable_testing()
+    add_subdirectory(tests)
+endif()

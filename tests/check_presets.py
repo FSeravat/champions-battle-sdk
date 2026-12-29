@@ -29,7 +29,7 @@ for mode in ("Debug", "Release"):
             key, _, value = line.partition("=")
             settings[key.split(":")[0]] = value
 
-    expected = {"CHAMPIONS_BUILD_BATCH": "OFF"}
+    expected = {"CHAMPIONS_BUILD_BATCH": "OFF", "CHAMPIONS_BUILD_TESTS": "OFF"}
     if platform == "windows":
         expected.update(
             CMAKE_CONFIGURATION_TYPES=mode,

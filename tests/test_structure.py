@@ -19,6 +19,8 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
         (self.root / "tests").mkdir()
+        for folder in ("tests/consumer", ".github/workflows"):
+            shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
         self.core = self.root / "modules/champions-core"
         check(self.root)

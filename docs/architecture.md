@@ -5,7 +5,9 @@
 Keep one native C++20 recognition pipeline for both release targets in the
 [platform matrix](../PLATFORMS.md). Each directory below owns its private
 implementation and lists its allowed direct dependencies. These are logical
-boundaries pending build targets. Only champions-sdk exposes installed headers.
+boundaries enforced through target-scoped includes. Internal object libraries
+share their include directories with direct dependents and keep src private.
+Only champions-sdk exposes installed headers and packages the enabled objects.
 
 | Directory | Responsibility |
 | --- | --- |

@@ -9,10 +9,38 @@ whether they process it live or replay a recording.
 ## Current status
 
 This repository contains architecture decisions, module boundaries, and
-structure tests. There is no runnable SDK, public API, or release package yet.
+native build scaffolding. There is no runnable SDK, extraction API, or release package yet.
 Every release will require Windows x64 and Android ARM64. Neither build has
 been verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).
+
+## Native build
+
+Use CMake 3.23 or newer and a C++20 compiler with standard library support
+for `std::span`. Configuration rejects missing C++20 compiler support.
+Compilation checks the library in each module. On Windows with Visual Studio
+2022 and the C++ workload, run from the repository root
+
+```sh
+cmake -S . -B build -A x64
+cmake --build build --config Release
+cmake --install build --config Release --prefix stage
+python tests/check_build.py -A x64
+```
+
+Live is always included. Batch defaults to OFF. Configure with
+`-DCHAMPIONS_BUILD_BATCH=ON` to add its empty target. Only uppercase ON
+and OFF are accepted, including on reconfiguration. Empty values fail.
+Neither configuration downloads dependencies or uses FFmpeg.
+
+The check builds both variants in temporary directories, checks invalid
+settings and compiles an [installed consumer](tests/consumer/CMakeLists.txt).
+Pass the absolute stage path as CMAKE_PREFIX_PATH to a consuming project.
+Use `find_package(ChampionsBattleSDK CONFIG REQUIRED)` and link
+`Champions::sdk`. The only installed header, `<champions/build.hpp>`,
+defines CHAMPIONS_BUILD_BATCH as 0 or 1. The static archive contains
+compile checks only. See [native CI](.github/workflows/native.yml) for
+the Android ARM64 cross-build command. API 24 is a test configuration.
 
 ## Offline extraction and planned outputs
 

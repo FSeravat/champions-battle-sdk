@@ -14,9 +14,9 @@ git clone https://github.com/FSeravat/champions-battle-sdk.git
 ## Current status
 
 This repository is initialized but does not yet contain SDK implementation,
-public APIs, builds, or tests. Windows x64 and Android ARM64 are intended release
-targets, not currently verified builds. Module structure and build tooling
-remain future work.
+public APIs, builds, or tests. Every release requires both Windows x64 and
+Android ARM64. Neither target has a verified build yet. See the
+[platform matrix](PLATFORMS.md) for language, package, and release requirements.
 
 ## License and affiliation
 

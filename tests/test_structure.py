@@ -26,6 +26,29 @@ class StructureTests(unittest.TestCase):
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
+    def test_versioning_policy(self):
+        path = self.root / "docs/004-versioning.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "ADR 004 section: Approval status"),
+            (original.replace("### Models", "### Assets"), "versioning topic: Models"),
+            (original + "\n[Guide](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
+    def test_release_examples(self):
+        doc = (self.root / "docs/004-versioning.md").read_text(encoding="utf8")
+        rows = [line.split("|")[1:4] for line in doc.splitlines() if line.startswith("|")]
+        self.assertEqual([[cell.strip() for cell in row] for row in rows[2:]], [
+            ["Patch", "1.2.3", "1.2.4"],
+            ["Minor", "1.2.3", "1.3.0"],
+            ["Major", "1.2.3", "2.0.0"],
+            ["Pre-1.0 break", "0.2.3", "0.3.0"],
+        ])
+
     def test_security_policy(self):
         path = self.root / "SECURITY.md"
         original = path.read_text(encoding="utf8")

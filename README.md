@@ -16,6 +16,8 @@ been verified. Other platforms are for evaluation only. See the
 
 Report suspected vulnerabilities privately. See the [security policy](SECURITY.md)
 for reporting instructions, version support and safe input handling.
+See the proposed [versioning and compatibility policy](docs/004-versioning.md)
+for release numbers, compatibility checks and migration rules.
 
 ## Native build
 

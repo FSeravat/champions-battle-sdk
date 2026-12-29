@@ -34,7 +34,8 @@ confidence and explicit unknowns when interpretation fails. Neither mode may
 require a network, credentials, database or backend, or upload observations.
 Future APIs must specify frame ownership, bounded queues, callback threads,
 errors and cancellation before asynchronous use. See the proposed
-[public API conventions](002-public-api.md).
+[public API conventions](002-public-api.md) and the proposed
+[data layers and dependency choices](003-offline-pipeline.md).
 
 ## Supporting directories
 
@@ -47,7 +48,7 @@ errors and cancellation before asynchronous use. See the proposed
 ## Recording a decision
 
 Copy the [ADR template](adr-template.md) into this directory using the next
-unused number, for example `002-frame-ownership.md`. Replace the prompts,
+unused number, for example `004-frame-ownership.md`. Replace the prompts,
 explain inapplicable sections and submit the proposal for review. Keep the
 status Proposed while required evidence or approvals are missing. Record
 Accepted or Rejected with the review outcome. When replacing an accepted
@@ -64,7 +65,7 @@ local guide links are consistent and no listed capture headers were included.
 Missing or empty module descriptions, unexpected modules, unknown or cyclic
 dependencies and detected capture includes fail with a diagnostic.
 The header scan catches common direct includes only. Review indirect and
-platform-specific capture access manually. There are no native targets,
-runtime contracts or platform build results yet.
+platform-specific capture access manually. The [native build](../README.md)
+checks compilation and packaging separately. Neither check validates recognition.
 
 Run `python -B -m unittest discover -s tests` for isolated regression cases.

@@ -14,6 +14,9 @@ Every release will require Windows x64 and Android ARM64. Neither build has
 been verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).
 
+Report suspected vulnerabilities privately. See the [security policy](SECURITY.md)
+for reporting instructions, version support and safe input handling.
+
 ## Native build
 
 Use CMake 3.23 or newer and a C++20 compiler with standard library support

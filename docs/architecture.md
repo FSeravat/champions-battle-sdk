@@ -41,6 +41,18 @@ errors and cancellation before asynchronous use.
   tests. Use [fixtures](../fixtures/README.md) without physical devices.
 - Keep architecture decisions and usage guides in docs.
 
+## Recording a decision
+
+Copy the [ADR template](adr-template.md) into this directory using the next
+unused number, for example `002-frame-ownership.md`. Replace the prompts,
+explain inapplicable sections and submit the proposal for review. Keep the
+status Proposed while required evidence or approvals are missing. Record
+Accepted or Rejected with the review outcome. When replacing an accepted
+decision, mark it Superseded and link the two records in both directions.
+
+The structure check requires nonempty template sections and resolves local
+file links. Reviewers verify the evidence and approvals in each new record.
+
 ## Verification
 
 Run `python tests/check_structure.py` from the root with Python 3.9+.

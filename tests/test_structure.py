@@ -22,6 +22,20 @@ class StructureTests(unittest.TestCase):
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
+    def test_adr_template(self):
+        path = self.root / "docs/adr-template.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "Approval status"),
+            (original.replace("## Evidence", "## Results"), "Evidence"),
+            (original.split("## Reversibility")[0] + "## Reversibility\n  ", "Reversibility"),
+            (original + "\n[Review](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
     def test_empty(self):
         (self.core / "README.md").write_text("")
         with self.assertRaisesRegex(ValueError, "description"):

@@ -20,7 +20,15 @@ def check(root):
 
     guide = root / "docs/architecture.md"
     document = guide.read_text(encoding="utf8")
-    for path in [root / "README.md", guide]:
+    template = guide.with_name("adr-template.md")
+    parts = re.split(r"^## (.+)$", template.read_text(encoding="utf8"), flags=re.M)
+    sections = dict(zip(parts[1::2], parts[2::2]))
+    for heading in ("Approval status", "Context", "Options", "Decision", "Evidence",
+                    "Consequences", "Licensing", "Reversibility"):
+        if not sections.get(heading, "").strip():
+            raise ValueError(f"Missing or empty ADR template section: {heading}")
+
+    for path in [root / "README.md", guide, template]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

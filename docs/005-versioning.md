@@ -1,4 +1,4 @@
-# ADR 004 - Semantic versioning and compatibility
+# ADR 005 - Semantic versioning and compatibility
 
 ## Approval status
 

@@ -16,15 +16,43 @@ been verified. Other platforms are for evaluation only. See the
 
 Report suspected vulnerabilities privately. See the [security policy](SECURITY.md)
 for reporting instructions, version support and safe input handling.
-See the proposed [versioning and compatibility policy](docs/004-versioning.md)
+See the proposed [versioning and compatibility policy](docs/005-versioning.md)
 for release numbers, compatibility checks and migration rules.
 
 ## Native build
 
+See [ADR 003](docs/003-dependencies.md) for reproducible native dependency setup and updates.
+
 Use CMake 3.23 or newer and a C++20 compiler with standard library support
 for `std::span`. Configuration rejects missing C++20 compiler support.
-Compilation checks the library in each module. On Windows with Visual Studio
-2022 and the C++ workload, run from the repository root
+Compilation checks the library in each module. Run the configure and build
+commands for your chosen preset from the repository root. The presets are
+defined in `CMakePresets.json`.
+
+| Target | Development | Release | Runtime |
+| --- | --- | --- | --- |
+| Visual Studio 2022 with C++ tools, x64 | `windows-debug` | `windows-release` | Dynamic MSVC CRT (/MDd in Debug, /MD in Release) |
+| Android NDK with Ninja, arm64-v8a, API 24 | `android-debug` | `android-release` | Static libc++ |
+
+```sh
+cmake --preset windows-debug
+cmake --build --preset windows-debug
+cmake --preset android-release
+cmake --build --preset android-release
+```
+
+Use the same name for both steps. Each preset has its own single configuration
+in `build/<preset>`. Unknown names and the explicit empty form `--preset=` fail;
+`--preset ""` may instead configure without a preset. Android requires
+`ANDROID_NDK_HOME` pointing to the NDK root. A missing toolchain or generator
+fails configuration. These settings are build defaults, with distribution
+requirements tracked in the [platform matrix](PLATFORMS.md).
+
+In a clean checkout, run `python tests/check_presets.py windows` or
+`python3 tests/check_presets.py android` to build both modes and check their
+cached settings and invalid names. Android checks cross-compile only.
+
+The existing manual Windows build and install workflow remains available.
 
 ```sh
 cmake -S . -B build -A x64
@@ -94,6 +122,33 @@ python -B -m unittest discover -s tests
 
 These checks cover repository structure and its validator. See the
 [initialization record](docs/initialization.md) for earlier access checks.
+
+## C++ formatting and static analysis
+
+Run the quality job from the repository root in a clean Python 3.13 virtual
+environment with Git, CMake 3.23+, Ninja and a C++20 compiler on PATH.
+CI uses Ubuntu 24.04 as an analysis host only. Release builds are unchanged.
+
+```sh
+python -m pip install -r tests/requirements-quality.txt
+python tests/check_quality.py
+python tests/check_build.py -G Ninja -DCMAKE_CXX_CLANG_TIDY=clang-tidy
+```
+
+The first check verifies both LLVM versions, accepts empty and clean temporary
+files and requires specific errors for bad spacing and a null pointer written
+as zero. It then checks tracked .cc, .cpp, .cxx, .h, .hh, .hpp and .hxx files
+under modules, bindings, samples, tests and cmake against `.clang-format`.
+It skips generated, third_party and vendor directories, templates, fixtures
+and untracked files. An empty selection skips only the tracked file check.
+Use `clang-format -i path/to/file.cpp` to apply fixes locally.
+
+The last command runs clang-tidy on SDK and consumer translation units with
+Batch off and on. It reports selected analyzer, bug, performance and nullptr
+checks as errors. Included project headers are filtered by the directories
+in `.clang-tidy`. Standalone headers and sources outside those builds get no
+separate analysis. Compiler errors still fail the build. Missing tools,
+version mismatches, unexpected probe results and violations fail the sequence.
 
 ## License and affiliation
 

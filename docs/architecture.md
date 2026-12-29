@@ -2,6 +2,8 @@
 
 ## Decision
 
+See [proposed error handling and logging conventions](004-errors-and-logging.md).
+
 Keep one native C++20 recognition pipeline for both release targets in the
 [platform matrix](../PLATFORMS.md). Each directory below owns its private
 implementation and lists its allowed direct dependencies. These are logical
@@ -48,7 +50,7 @@ errors and cancellation before asynchronous use. See the proposed
 ## Recording a decision
 
 Copy the [ADR template](adr-template.md) into this directory using the next
-unused number, for example `005-frame-ownership.md`. Replace the prompts,
+unused number, for example `006-frame-ownership.md`. Replace the prompts,
 explain inapplicable sections and submit the proposal for review. Keep the
 status Proposed while required evidence or approvals are missing. Record
 Accepted or Rejected with the review outcome. When replacing an accepted

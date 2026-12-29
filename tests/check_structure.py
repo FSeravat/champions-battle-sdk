@@ -1,4 +1,5 @@
 """Check the documented SDK boundaries without a native toolchain."""
+import json
 import re
 from pathlib import Path
 
@@ -54,18 +55,34 @@ def check(root):
         "Synchronous calls and asynchronous delivery",
         "Timestamps and ordering", "Cancellation and errors", "Examples",
     ))
-    policy = guide.with_name("004-versioning.md")
-    check_topics(check_adr(policy, "ADR 004"), "versioning", (
+    versioning = guide.with_name("005-versioning.md")
+    check_topics(check_adr(versioning, "ADR 005"), "versioning", (
         "Release numbers", "Public API", "Binary ABI", "Schemas", "Profiles",
         "Models", "Compatibility checks", "Deprecation", "Breaking changes",
     ))
+    errors = guide.with_name("004-errors-and-logging.md")
+    policy = check_adr(errors, "ADR 004")
+    for heading in ("Status and recovery", "Structured diagnostics", "Privacy",
+                    "Callback isolation"):
+        if not re.search(rf"^### {heading}\n\s*[^#\s]", policy, re.M):
+            raise ValueError(f"Missing or empty error topic: {heading}")
+    codes = set(re.findall(r"^\| ([a-z_]+) \|", policy, re.M))
+    api_codes = set(re.findall(r"`([a-z][a-z_]*)`", decision))
+    if codes != api_codes:
+        raise ValueError(f"Inconsistent error statuses: {codes ^ api_codes}")
+    samples = re.findall(r"```json\n(.*?)\n```", policy, re.S)
+    if len(samples) != 1 or json.loads(samples[0]) != {
+        "mode": "batch", "stage": "decode", "severity": "error",
+        "status": "decode_error", "timestamp_ms": None,
+    }:
+        raise ValueError("Invalid diagnostic example")
 
     security = root / "SECURITY.md"
     check_sections(security, "security policy", (
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
-    for path in [root / "README.md", security, guide, template, api, pipeline, policy,
+    for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
                  root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():

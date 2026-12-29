@@ -27,6 +27,37 @@ x64 or Ninja and the Android NDK on ARM64 Android targets. Set
 with `python tests/check_presets.py windows` on Windows or
 `python3 tests/check_presets.py android` on the Android build host.
 
+## Continuous integration
+
+Pushes and pull requests run four jobs. The workflows grant only
+`contents: read`, disable checkout credential persistence and pin actions
+to full commits. Verify the corresponding upstream release tag when updating
+a pin. Runner images and Python 3.13 patch versions may change.
+
+| Job | Checks | Time limit |
+| --- | --- | --- |
+| structure | Repository checks and Python tests above | 10 minutes |
+| quality | [Formatting and static analysis](README.md#c-formatting-and-static-analysis) for the SDK and consumer | 15 minutes |
+| windows | Debug and Release presets, installed consumers and [GoogleTest smoke tests](README.md#native-smoke-tests) | 30 minutes |
+| android | Debug and Release presets and installed consumers, cross-compiled for ARM64 | 30 minutes |
+
+For a failed job, open the workflow run and download
+`diagnostics-<job>-<attempt>` within seven days. The
+[step shell](tools/ci-shell.sh) appends standard output and errors from
+`run` steps to `checks.log` while streaming them to the console. A failing
+command or pipeline stops the step. The upload selects only that file.
+Keep secrets and private data out of check output. Artifact files do not
+receive console masking.
+
+Use the Actions console for checkout, Python setup and upload errors.
+Failures before the first command, cancellations and timeouts can leave
+no diagnostic artifact. A missing log produces a warning on upload.
+[Native build records](docs/native-compilation.md) are collected separately,
+including on successful builds. Android binaries are compiled only.
+The logging regression test runs during Python discovery when Bash is
+available (Git Bash on Windows). It checks empty output, appending and
+failure propagation.
+
 ## Test expectations
 
 - For documentation, check links, examples and required sections against the

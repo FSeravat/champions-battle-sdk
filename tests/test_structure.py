@@ -13,7 +13,7 @@ class StructureTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for folder in ("modules", "docs", "bindings", "samples", "fixtures"):
+        for folder in ("modules", "docs", "bindings", "samples", "fixtures", "tools"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "README.md", self.root)
         shutil.copy(ROOT / "CONTRIBUTING.md", self.root)

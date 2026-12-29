@@ -18,6 +18,7 @@ set_target_properties(champions-sdk PROPERTIES EXPORT_NAME sdk)
 target_compile_features(champions-sdk PUBLIC cxx_std_20)
 target_include_directories(champions-sdk PRIVATE modules/champions-sdk/src)
 configure_file(cmake/build.hpp.in generated/champions/build.hpp)
+configure_file(cmake/native-build-info.txt.in generated/native-build-info.txt @ONLY)
 target_sources(champions-sdk PUBLIC FILE_SET HEADERS
     BASE_DIRS "${CMAKE_CURRENT_BINARY_DIR}/generated"
     FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/champions/build.hpp")

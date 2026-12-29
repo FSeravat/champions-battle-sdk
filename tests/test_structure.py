@@ -35,6 +35,24 @@ class StructureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid issue template: bug"):
             check(self.root)
 
+    def test_platform_policy(self):
+        path = self.root / "PLATFORMS.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "platform policy section"),
+            (original.replace("### Linux", "### Desktop"), "feasibility topic: Linux"),
+            (re.sub(r"(?ms)(^### macOS\n).*?(?=^### )", r"\1 \n", original),
+             "feasibility topic: macOS"),
+            (original.replace("### iOS", "### Mobile"), "feasibility topic: iOS"),
+            (original.replace("Never blocks release", "Required"), "platform release gates"),
+            (original.replace("Required", "Optional", 1), "platform release gates"),
+            (original + "\n[Guide](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
     def test_versioning_policy(self):
         path = self.root / "docs/005-versioning.md"
         original = path.read_text(encoding="utf8")

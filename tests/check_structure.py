@@ -101,6 +101,26 @@ def check(root):
     ))
     check_memory_examples(topics["Examples"], api_codes)
 
+    platforms = root / "PLATFORMS.md"
+    matrix = "Decision (M01-004)"
+    assessment = "Feasibility assessment (M01-022)"
+    sections = check_sections(platforms, "platform policy", (
+        matrix, "Release verification", assessment, "Documentation checks",
+    ))
+    check_topics(sections[assessment], "feasibility", (
+        "Linux", "macOS", "iOS", "Shared runtime and failure checks",
+        "Evidence and open questions",
+    ))
+    rows = [line.strip("|").split("|") for line in sections[matrix].splitlines()
+            if line.startswith("|")]
+    gates = [(row[0].strip(), row[-1].strip()) for row in rows[2:]]
+    if sorted(gates) != sorted([
+        ("Windows x64 (x86-64)", "Required"),
+        ("Android ARM64 (arm64-v8a)", "Required"),
+        ("All other OS or CPU combinations", "Never blocks release"),
+    ]):
+        raise ValueError("Unexpected platform release gates")
+
     contributing = root / "CONTRIBUTING.md"
     check_sections(contributing, "contribution guide", (
         "Local setup", "Test expectations", "Pull request scope",
@@ -116,7 +136,7 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, contributing, root / "fixtures/README.md", root / "bindings/README.md"]:
+                 memory, platforms, contributing, root / "fixtures/README.md", root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

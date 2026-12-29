@@ -54,6 +54,19 @@ class StructureTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
 
+    def test_pipeline_document(self):
+        path = self.root / "docs/003-offline-pipeline.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "ADR 003 section: Approval status"),
+            (original.split("## Licensing")[0] + "## Licensing\n ", "ADR 003 section: Licensing"),
+            (original + "\n[Evidence](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
     def test_api_document(self):
         path = self.root / "docs/002-public-api.md"
         original = path.read_text(encoding="utf8")

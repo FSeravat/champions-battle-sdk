@@ -20,7 +20,7 @@ def check(root):
 
     guide = root / "docs/architecture.md"
     document = guide.read_text(encoding="utf8")
-    for path in [root / "README.md", guide]:
+    for path in [root / "README.md", guide, root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

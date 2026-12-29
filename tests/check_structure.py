@@ -100,6 +100,11 @@ def check(root):
         "Disposal invariants", "Examples",
     ))
     check_memory_examples(topics["Examples"], api_codes)
+    opencv = guide.with_name("008-opencv-spike.md")
+    check_topics(check_adr(opencv, "ADR 008"), "OpenCV", (
+        "Linking", "Packaging size", "Image operations", "ABI and runtime",
+        "License notices", "Go or no-go",
+    ))
 
     platforms = root / "PLATFORMS.md"
     matrix = "Decision (M01-004)"
@@ -136,7 +141,8 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, platforms, contributing, root / "fixtures/README.md", root / "bindings/README.md"]:
+                 memory, opencv, platforms, contributing, root / "fixtures/README.md",
+                 root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

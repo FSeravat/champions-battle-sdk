@@ -39,6 +39,24 @@ Review license texts, attribution, corresponding source including changes,
 and how recipients can replace or relink the library. Exact obligations
 remain unknown until the build is defined.
 
+## Candidate dependency: OpenCV
+
+**[OpenCV 4.11.0](https://github.com/opencv/opencv/releases/tag/4.11.0) — unapproved, no-go for adoption.**
+No OpenCV port, binary, or public header is part of the SDK. The proposed
+[spike](docs/008-opencv-spike.md) and its
+[evidence](docs/opencv-spike-evidence.json) record a minimal `core` and
+`imgproc` evaluation. Do not add it to `vcpkg.json` or redistribute a
+package until the Windows MSVC gap, the Android device run, and license
+approval are closed.
+
+The hashed source tarball is Apache-2.0. SoftFloat and Carotene are
+BSD-3-Clause. cpufeatures is Apache-2.0. The official Windows package is a
+vc16 world build with import libraries, not an SDK static build. Extracted
+notices include FFmpeg LGPL text, ittnotify GPL text, and `ippicv-EULA.rtf`.
+Other notice files in that archive were listed and not classified. That
+package must not be redistributed. The Android install did not include the
+Carotene notice beside `libtegra_hal.a`.
+
 ## Updating and verifying the inventory
 
 1. Run `git ls-files` and compare the table with tracked files, manifests,

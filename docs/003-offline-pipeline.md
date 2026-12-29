@@ -38,7 +38,8 @@ Missing confidence stays unknown. Neither case justifies guessing an entity
 or emitting an event that requires a confirmed identity.
 
 Keep candidate libraries private to their adapters. Evaluate OpenCV for
-image operations in vision and Tesseract for local text recognition in OCR
+image operations in vision, as recorded by the proposed
+[OpenCV spike](008-opencv-spike.md), and Tesseract for local text recognition in OCR
 against smaller task-specific implementations. Compare accuracy, latency,
 peak memory and package size on the same authorized inputs. Compare FFmpeg
 with platform decoders for timestamp consistency and format coverage in

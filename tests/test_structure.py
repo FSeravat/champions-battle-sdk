@@ -15,6 +15,7 @@ class StructureTests(unittest.TestCase):
         for folder in ("modules", "docs", "bindings", "samples", "fixtures"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "README.md", self.root)
+        shutil.copy(ROOT / "SECURITY.md", self.root)
         shutil.copy(ROOT / "PLATFORMS.md", self.root)
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
@@ -24,6 +25,20 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
         self.core = self.root / "modules/champions-core"
         check(self.root)
+
+    def test_security_policy(self):
+        path = self.root / "SECURITY.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "Private reporting"),
+            (original.replace("## Supported versions", "## Versions"), "Supported versions"),
+            (original.split("## Offline defaults")[0] + "## Offline defaults\n ", "Offline defaults"),
+            (original + "\n[Guide](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
 
     def test_adr_template(self):
         path = self.root / "docs/adr-template.md"

@@ -11,14 +11,19 @@ CAPTURE = re.compile(
 )
 
 
-def check_adr(path, label):
+def check_sections(path, label, headings):
     parts = re.split(r"^## (.+)$", path.read_text(encoding="utf8"), flags=re.M)
     sections = dict(zip(parts[1::2], parts[2::2]))
-    for heading in ("Approval status", "Context", "Options", "Decision", "Evidence",
-                    "Consequences", "Licensing", "Reversibility"):
+    for heading in headings:
         if not sections.get(heading, "").strip():
             raise ValueError(f"Missing or empty {label} section: {heading}")
-    return sections["Decision"]
+    return sections
+
+
+def check_adr(path, label):
+    headings = ("Approval status", "Context", "Options", "Decision", "Evidence",
+                "Consequences", "Licensing", "Reversibility")
+    return check_sections(path, label, headings)["Decision"]
 
 
 def check(root):
@@ -42,7 +47,12 @@ def check(root):
         if not topics.get(topic, "").strip():
             raise ValueError(f"Missing or empty API topic: {topic}")
 
-    for path in [root / "README.md", guide, template, api, root / "fixtures/README.md"]:
+    security = root / "SECURITY.md"
+    check_sections(security, "security policy", (
+        "Private reporting and disclosure", "Supported versions",
+        "Offline defaults", "Untrusted media and configuration",
+    ))
+    for path in [root / "README.md", security, guide, template, api, root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

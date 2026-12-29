@@ -11,6 +11,16 @@ CAPTURE = re.compile(
 )
 
 
+def check_adr(path, label):
+    parts = re.split(r"^## (.+)$", path.read_text(encoding="utf8"), flags=re.M)
+    sections = dict(zip(parts[1::2], parts[2::2]))
+    for heading in ("Approval status", "Context", "Options", "Decision", "Evidence",
+                    "Consequences", "Licensing", "Reversibility"):
+        if not sections.get(heading, "").strip():
+            raise ValueError(f"Missing or empty {label} section: {heading}")
+    return sections["Decision"]
+
+
 def check(root):
     modules = root / "modules"
     expected = {"champions-" + name for name in NAMES}
@@ -21,14 +31,18 @@ def check(root):
     guide = root / "docs/architecture.md"
     document = guide.read_text(encoding="utf8")
     template = guide.with_name("adr-template.md")
-    parts = re.split(r"^## (.+)$", template.read_text(encoding="utf8"), flags=re.M)
-    sections = dict(zip(parts[1::2], parts[2::2]))
-    for heading in ("Approval status", "Context", "Options", "Decision", "Evidence",
-                    "Consequences", "Licensing", "Reversibility"):
-        if not sections.get(heading, "").strip():
-            raise ValueError(f"Missing or empty ADR template section: {heading}")
+    check_adr(template, "ADR template")
+    api = guide.with_name("002-public-api.md")
+    decision = check_adr(api, "ADR 002")
+    parts = re.split(r"^### (.+)$", decision, flags=re.M)
+    topics = dict(zip(parts[1::2], parts[2::2]))
+    for topic in ("Facade and languages", "Defaults and limits",
+                  "Synchronous calls and asynchronous delivery",
+                  "Timestamps and ordering", "Cancellation and errors", "Examples"):
+        if not topics.get(topic, "").strip():
+            raise ValueError(f"Missing or empty API topic: {topic}")
 
-    for path in [root / "README.md", guide, template, root / "fixtures/README.md"]:
+    for path in [root / "README.md", guide, template, api, root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

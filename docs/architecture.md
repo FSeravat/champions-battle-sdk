@@ -31,7 +31,8 @@ Both modes feed frames through the same extractors and parser. Keep raw text,
 confidence and explicit unknowns when interpretation fails. Neither mode may
 require a network, credentials, database or backend, or upload observations.
 Future APIs must specify frame ownership, bounded queues, callback threads,
-errors and cancellation before asynchronous use.
+errors and cancellation before asynchronous use. See the proposed
+[public API conventions](002-public-api.md).
 
 ## Supporting directories
 

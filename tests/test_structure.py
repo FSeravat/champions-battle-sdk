@@ -37,6 +37,42 @@ class StructureTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
 
+    def test_api_document(self):
+        path = self.root / "docs/002-public-api.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "Approval status"),
+            (original.replace("### Defaults and limits", "### Limits"), "Defaults"),
+            (original.split("### Examples")[0] + "### Examples\n\n## Evidence" +
+             original.split("## Evidence")[1], "Examples"),
+            (original + "\n[Review](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
+    def test_api_examples(self):
+        doc = (self.root / "docs/002-public-api.md").read_text(encoding="utf8")
+        examples = doc.split("### Examples", 1)[1].split("## Evidence", 1)[0]
+        rows = [line.strip("| ").split(" | ") for line in examples.splitlines()
+                if line.startswith(("| Live ", "| Batch "))]
+        for inputs, accepted, status in rows:
+            self.assertIn(f"`{status}`", doc.split("### Examples")[0])
+            if inputs.startswith("Live ") and "@" in inputs:
+                last = 0
+                frames = []
+                for frame in inputs.split()[1:]:
+                    name, timestamp = frame.split("@")
+                    if last <= int(timestamp) < 2**63:
+                        frames.append(name)
+                        last = int(timestamp)
+                self.assertEqual(accepted, " ".join(frames) or "none")
+        self.assertIn(["Live A@40 B@39 C@40", "A C", "ok"], rows)
+        self.assertIn(["Live empty", "none", "ok"], rows)
+        self.assertIn(["Batch corrupt header", "none", "decode_error"], rows)
+        self.assertIn(["Live cancelled before first submission", "none", "cancelled"], rows)
+
     def test_fixture_guide(self):
         guide = (self.root / "fixtures/README.md").read_text(encoding="utf8")
         for heading in ("Authorization and provenance", "Consent and redaction",

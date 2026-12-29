@@ -10,7 +10,8 @@ x64 or Android ARM64 package was available to inspect.
 
 | Category | Source and version | License | Redistribution obligations | Approval |
 | --- | --- | --- | --- | --- |
-| Dependencies (direct, transitive and build tools) | None declared | N/A | Nothing bundled | None requested |
+| SDK libraries (direct and transitive) | None declared | N/A | Nothing bundled | None requested |
+| CI dependency manager | [vcpkg](https://github.com/microsoft/vcpkg/tree/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0), upstream bootstrap, both targets | [MIT](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/LICENSE.txt) | Nothing bundled, binary redistribution unreviewed | Proposed |
 | Models and weights | None present | N/A | Nothing bundled | None requested |
 | Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |
 | Datasets and test media | None present | N/A | Nothing bundled | None requested |

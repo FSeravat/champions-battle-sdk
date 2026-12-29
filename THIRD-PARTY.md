@@ -1,0 +1,55 @@
+# Third-party dependency and asset inventory
+
+On 2026-12-29, `git ls-tree -r --name-only 4456ce1` listed only
+`LICENSE-REVIEW.md` and `README.md`. Neither declares an integrated dependency
+or includes an asset. There were no manifests, build scripts, CI workflows,
+or packages in that tree. This review covers tracked files only. No Windows
+x64 or Android ARM64 package was available to inspect.
+
+## Current contents
+
+| Category | Source and version | License | Redistribution obligations | Approval |
+| --- | --- | --- | --- | --- |
+| Dependencies (direct, transitive and build tools) | None declared | N/A | Nothing bundled | None requested |
+| Models and weights | None present | N/A | Nothing bundled | None requested |
+| Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |
+| Datasets and test media | None present | N/A | Nothing bundled | None requested |
+
+N/A means the category is empty. For an identified item with missing
+evidence, record **unknown** and keep redistribution on hold. The
+[SDK license review](LICENSE-REVIEW.md) tracks the pending Apache-2.0
+proposal and unresolved naming questions separately. Keep game captures,
+artwork and derived data out of examples, tests and packages until cleared.
+
+## Candidate dependency
+
+**[FFmpeg](https://ffmpeg.org/) — unapproved.** No version, source revision,
+linkage or configuration has been selected. Live-only builds must work
+without FFmpeg. Feasibility and licensing review remain open on both targets.
+
+[Upstream licensing guidance](https://ffmpeg.org/legal.html) identifies
+LGPL-2.1-or-later as the baseline. Optional GPL components can change the
+applicable license. Exclude nonredistributable builds. Before shipping,
+record configure flags, enabled libraries and linkage for each target.
+Review license texts, attribution, corresponding source including changes,
+and how recipients can replace or relink the library. Exact obligations
+remain unknown until the build is defined.
+
+## Updating and verifying the inventory
+
+1. Run `git ls-files` and compare the table with tracked files, manifests,
+   resolved dependencies, build downloads and actual package contents for
+   each target. Record any inputs or packages unavailable for review.
+2. Replace empty rows as items appear. Record one entry per distinct version
+   or configuration with its name, use, targets, upstream URL, immutable
+   revision or digest, license evidence, modifications and distribution scope.
+   Trace derived assets to their sources and review weights and training data
+   separately from model code.
+3. Record required notices, license files, source delivery and restrictions,
+   plus the approval decision, reviewer, date, scope and evidence link.
+   Reopen review when inputs, terms or packaging change. If evidence conflicts,
+   a source cannot be verified or a package contains an unlisted item, hold
+   the affected distribution and document the discrepancy.
+4. Check local links and run `git diff --cached --check` after staging.
+   A clean diff checks whitespace only. Verify the recorded obligations
+   against the files delivered with each release.

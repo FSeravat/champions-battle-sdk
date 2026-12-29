@@ -10,8 +10,8 @@ whether they process it live or replay a recording.
 
 This repository contains architecture decisions, module boundaries, and
 native build scaffolding. There is no runnable SDK, extraction API, or release package yet.
-Every release will require Windows x64 and Android ARM64. Neither build has
-been verified. Other platforms are for evaluation only. See the
+Every release will require Windows x64 and Android ARM64. Native CI checks
+compilation; runtime support is not verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).
 
 Report suspected vulnerabilities privately. See the [security policy](SECURITY.md)
@@ -24,6 +24,8 @@ for buffer ownership, handle lifetimes and cleanup across language boundaries.
 ## Native build
 
 See [ADR 003](docs/003-dependencies.md) for reproducible native dependency setup and updates.
+See the [native compilation matrix](docs/native-compilation.md) for CI toolchain
+selection, validation commands and retained compiler evidence.
 
 Use CMake 3.23 or newer and a C++20 compiler with standard library support
 for `std::span`. Configuration rejects missing C++20 compiler support.

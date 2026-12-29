@@ -28,6 +28,11 @@ set_target_properties(champions-sdk PROPERTIES EXPORT_NAME sdk)
 target_compile_features(champions-sdk PUBLIC cxx_std_20)
 target_include_directories(champions-sdk PRIVATE modules/champions-sdk/src)
 configure_file(cmake/build.hpp.in generated/champions/build.hpp)
+set(CHAMPIONS_ANDROID_API "${CMAKE_SYSTEM_VERSION}")
+if(ANDROID AND CMAKE_SYSTEM_VERSION STREQUAL "1" AND DEFINED ANDROID_PLATFORM_LEVEL)
+    set(CHAMPIONS_ANDROID_API "${ANDROID_PLATFORM_LEVEL}")
+endif()
+configure_file(cmake/native-build-info.txt.in generated/native-build-info.txt @ONLY)
 target_sources(champions-sdk PUBLIC FILE_SET HEADERS
     BASE_DIRS "${CMAKE_CURRENT_BINARY_DIR}/generated"
     FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/champions/build.hpp")

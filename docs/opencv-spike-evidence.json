@@ -1,0 +1,322 @@
+{
+  "schema": "champions-opencv-spike/1",
+  "opencv_version": "4.11.0",
+  "source_url": "https://github.com/opencv/opencv/archive/refs/tags/4.11.0.tar.gz",
+  "source_sha512": "3b6e0da8169449944715de9e66380977791069a1d8288534ec768eaa2fb68533821fd8e06eac925a26656baf42185258b13aa80579e1e9be3ebc18fcea66f24d",
+  "source_bytes": 95051012,
+  "vcpkg_baseline": "ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0",
+  "vcpkg_port": "opencv4 4.11.0 port-version 1",
+  "windows_package_url": "https://github.com/opencv/opencv/releases/download/4.11.0/opencv-4.11.0-windows.exe",
+  "windows_package_sha256": "7c9d1c0b70db1b1952cc815252fced9a07f51267563cf3eaa1674d734c49b8e4",
+  "windows_package_bytes": 185089042,
+  "windows_package_digest_cross_checked": false,
+  "decision": "no-go",
+  "decision_scope": "Do not add OpenCV to vcpkg dependencies, installed packages, or public headers.",
+  "host": {
+    "os": "linux",
+    "python": "3.12.3",
+    "gcc": "13.3.0",
+    "cmake": "3.31.6",
+    "ndk_revision": "27.3.13750724",
+    "ndk_release": "r27d",
+    "ci_ndk": "r27c 27.2.12479018",
+    "msvc_available": false,
+    "android_device_available": false
+  },
+  "verified_static_cache_flags": {
+    "BUILD_LIST": "core,imgproc",
+    "BUILD_TESTS": "OFF",
+    "BUILD_PERF_TESTS": "OFF",
+    "BUILD_EXAMPLES": "OFF",
+    "BUILD_DOCS": "OFF",
+    "BUILD_opencv_apps": "OFF",
+    "BUILD_JAVA": "OFF",
+    "BUILD_opencv_world": "OFF",
+    "BUILD_ZLIB": "OFF",
+    "BUILD_IPP_IW": "OFF",
+    "BUILD_PROTOBUF": "OFF",
+    "WITH_FFMPEG": "OFF",
+    "WITH_GSTREAMER": "OFF",
+    "WITH_GTK": "OFF",
+    "WITH_V4L": "OFF",
+    "WITH_QT": "OFF",
+    "WITH_OPENGL": "OFF",
+    "WITH_IPP": "OFF",
+    "WITH_TBB": "OFF",
+    "WITH_OPENCL": "OFF",
+    "WITH_CUDA": "OFF",
+    "WITH_PROTOBUF": "OFF",
+    "WITH_EIGEN": "OFF",
+    "WITH_JPEG": "OFF",
+    "WITH_PNG": "OFF",
+    "WITH_TIFF": "OFF",
+    "WITH_WEBP": "OFF",
+    "WITH_OPENJPEG": "OFF",
+    "WITH_JASPER": "OFF",
+    "WITH_OPENEXR": "OFF",
+    "WITH_ITT": "OFF",
+    "WITH_1394": "OFF",
+    "WITH_VTK": "OFF",
+    "WITH_KLEIDICV": "OFF",
+    "OPENCV_ENABLE_NONFREE": "OFF",
+    "OPENCV_DISABLE_FILESYSTEM_SUPPORT": "ON",
+    "ENABLE_PRECOMPILED_HEADERS": "OFF",
+    "CMAKE_BUILD_TYPE": "Release"
+  },
+  "android_only_flags": {
+    "BUILD_ANDROID_PROJECTS": "OFF",
+    "BUILD_ANDROID_EXAMPLES": "OFF",
+    "WITH_CAROTENE": "ON",
+    "WITH_CPUFEATURES": "ON",
+    "ANDROID_ABI": "arm64-v8a",
+    "ANDROID_PLATFORM": "android-24",
+    "ANDROID_STL": "c++_static"
+  },
+  "linux_only_flags": {
+    "WITH_CAROTENE": "OFF"
+  },
+  "measurements": [
+    {
+      "configuration": "sdk-minimal",
+      "release_toolchain": false,
+      "public_headers": false,
+      "forbidden_modules": [],
+      "probe_stdout": "opencv-probe ok rgb=30 match=0 threads=1",
+      "oversized_template_observation": "opencv-oversized no-throw 7x7",
+      "id": "linux-x64-static",
+      "target": "linux-x64",
+      "linkage": "static",
+      "compiler": "g++ 13.3.0",
+      "built": true,
+      "probe_ran": true,
+      "probe_ok": true,
+      "libraries": {
+        "core": 9051886,
+        "imgproc": 13734654
+      },
+      "stripped": {
+        "core": 8646334,
+        "imgproc": 12764646
+      },
+      "linked_probe_stripped": 3776984,
+      "needed": [
+        "libz.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "soname": null,
+      "max_load_align": null,
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "apache_notice_installed": false,
+      "notes": "Evaluation-only host. Static archives contain softfloat.cpp.o. ade and flatbuffers license files were installed but those objects were not in the archives. zlib remained a dynamic dependency despite BUILD_ZLIB=OFF."
+    },
+    {
+      "configuration": "sdk-minimal",
+      "release_toolchain": false,
+      "public_headers": false,
+      "forbidden_modules": [],
+      "probe_stdout": "opencv-probe ok rgb=30 match=0 threads=1",
+      "oversized_template_observation": "opencv-oversized no-throw 7x7",
+      "id": "linux-x64-shared",
+      "target": "linux-x64",
+      "linkage": "shared",
+      "compiler": "g++ 13.3.0",
+      "built": true,
+      "probe_ran": true,
+      "probe_ok": true,
+      "libraries": {
+        "core": 4711416,
+        "imgproc": 7812080
+      },
+      "needed": {
+        "core": [
+          "libz.so.1",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6"
+        ],
+        "imgproc": [
+          "libopencv_core.so.411",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6"
+        ]
+      },
+      "soname": {
+        "core": "libopencv_core.so.411",
+        "imgproc": "libopencv_imgproc.so.411"
+      },
+      "max_load_align": 4096,
+      "machine": "x86-64 ELF64",
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "apache_notice_installed": false,
+      "notes": "Shared probe printed the same success line as the static probe. Apache LICENSE was not copied into the install prefix."
+    },
+    {
+      "configuration": "sdk-minimal",
+      "release_toolchain": false,
+      "public_headers": false,
+      "forbidden_modules": [],
+      "probe_stdout": null,
+      "oversized_template_observation": "opencv-oversized no-throw 7x7",
+      "id": "android-arm64-static",
+      "target": "android-arm64",
+      "linkage": "static",
+      "compiler": "NDK r27d Clang, ANDROID_STL=c++_static, API 24",
+      "built": true,
+      "probe_ran": false,
+      "probe_ok": false,
+      "libraries": {
+        "core": 43357508,
+        "imgproc": 51031686,
+        "tegra_hal": 11649608,
+        "cpufeatures": 31602
+      },
+      "stripped": {
+        "core": 6554572,
+        "imgproc": 6957510,
+        "tegra_hal": 1220648,
+        "cpufeatures": 31602
+      },
+      "linked_probe_stripped": 2487408,
+      "linked_probe_shared_stripped": 4938840,
+      "consumer_max_load_align": 16384,
+      "needed": [
+        "libz.so",
+        "libdl.so",
+        "libm.so",
+        "liblog.so",
+        "libc.so"
+      ],
+      "soname": null,
+      "max_load_align": null,
+      "machine": "AArch64 ELF64",
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "apache_notice_installed": true,
+      "notes": "Cross-compiled only. A consumer shared object linked from the static archives with -Wl,-z,max-page-size=16384 had LOAD alignment 16384 and did not need libc++_shared. Carotene's 3-clause BSD notice was not installed next to libtegra_hal.a. The probe was not executed."
+    },
+    {
+      "configuration": "sdk-minimal",
+      "release_toolchain": false,
+      "public_headers": false,
+      "forbidden_modules": [],
+      "probe_stdout": null,
+      "oversized_template_observation": "opencv-oversized no-throw 7x7",
+      "id": "android-arm64-shared",
+      "target": "android-arm64",
+      "linkage": "shared",
+      "compiler": "NDK r27d Clang, ANDROID_STL=c++_static, API 24",
+      "built": true,
+      "probe_ran": false,
+      "probe_ok": false,
+      "libraries": {
+        "core": 24245224,
+        "imgproc": 27127272
+      },
+      "stripped": {
+        "core": 3937656,
+        "imgproc": 3455328
+      },
+      "needed": {
+        "core": [
+          "libdl.so",
+          "libm.so",
+          "liblog.so",
+          "libz.so",
+          "libc.so"
+        ],
+        "imgproc": [
+          "libopencv_core.so",
+          "libdl.so",
+          "libm.so",
+          "libc.so"
+        ]
+      },
+      "soname": {
+        "core": "libopencv_core.so",
+        "imgproc": "libopencv_imgproc.so"
+      },
+      "max_load_align": 4096,
+      "machine": "AArch64 ELF64",
+      "licenses": [
+        "Apache-2.0",
+        "BSD-3-Clause"
+      ],
+      "apache_notice_installed": true,
+      "notes": "OpenCV's own shared libraries have 4 KB LOAD alignment. A caller linked against them was not executed. SONAME has no .411 suffix, unlike the Linux shared build."
+    },
+    {
+      "id": "windows-x64-official-shared",
+      "target": "windows-x64",
+      "linkage": "shared",
+      "configuration": "upstream-prebuilt",
+      "compiler": "vc16 import library and DLL; imports MSVCP140, VCRUNTIME140, VCRUNTIME140_1 and CONCRT140",
+      "release_toolchain": false,
+      "built": false,
+      "probe_ran": false,
+      "probe_ok": false,
+      "probe_stdout": null,
+      "public_headers": false,
+      "libraries": {
+        "world": 64825856,
+        "videoio_ffmpeg": 27954688,
+        "world_import": 3717756
+      },
+      "forbidden_modules": [
+        "world",
+        "videoio"
+      ],
+      "imports": [
+        "GDI32.dll",
+        "ole32.dll",
+        "WS2_32.dll",
+        "USER32.dll",
+        "KERNEL32.dll",
+        "OLEAUT32.dll",
+        "COMDLG32.dll",
+        "ADVAPI32.dll",
+        "MSVCP140.dll",
+        "MFPlat.DLL",
+        "MF.dll",
+        "MFReadWrite.dll",
+        "SHLWAPI.dll",
+        "CONCRT140.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll"
+      ],
+      "machine": "PE32+ x86-64",
+      "licenses": [
+        "Apache-2.0",
+        "LGPL",
+        "GPL",
+        "proprietary"
+      ],
+      "apache_notice_installed": true,
+      "static_libraries_present": false,
+      "notes": "Official opencv-4.11.0-windows.exe contents were inspected and not executed. The x64/vc16 tree has opencv_world4110.dll and an import library, not a minimal static archive. LICENSE matches the Unix source Apache text after CRLF normalization. Extracted notices include FFmpeg LGPL text, ittnotify GPL text, and ippicv-EULA.rtf. The archive lists additional notice files that were not classified. This is not an SDK-configured Visual Studio 2022 minimal build.",
+      "import_libraries_present": true
+    }
+  ],
+  "unknowns": [
+    "No Windows x64 Visual Studio 2022 minimal static build was produced or probed.",
+    "No Windows x64 Visual Studio 2022 minimal shared build was produced or probed.",
+    "The Android probe was cross-compiled but not executed on an arm64-v8a device.",
+    "The official Windows package SHA-256 was computed locally and not cross-checked against a published digest.",
+    "Android shared OpenCV was not rebuilt with a 16 KB max page size; only a static-linked consumer was linked that way, and it was not run.",
+    "The local NDK was r27d, while CI selects r27c. The difference was not compared.",
+    "Additional license files listed in the official Windows package, including jpeg, png, protobuf, zlib, OpenEXR, and an ittnotify BSD notice, were not classified."
+  ]
+}

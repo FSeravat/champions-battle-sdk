@@ -21,8 +21,9 @@ integration and registry for each build.
 
 Use the full builtin-baseline in [vcpkg.json](../vcpkg.json) as the Git
 revision for CI. The checkout also specifies the bootstrap tool version.
-The empty SDK dependency array is intentional. Existing direct CMake
-builds remain available offline without FFmpeg or test dependencies.
+The empty SDK dependency array is intentional. OpenCV stays out of this
+manifest; the [spike](008-opencv-spike.md) is a no-go for adoption.
+Existing direct CMake builds remain available offline without FFmpeg or test dependencies.
 
 Only the optional `tests` feature selects GoogleTest 1.17.0 (port revision 1).
 The native test build requests it before CMake loads the vcpkg toolchain.

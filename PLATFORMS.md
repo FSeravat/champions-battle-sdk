@@ -144,7 +144,8 @@ Record the revision, commands, toolchain, OS, CPU, dependency versions and
 clean consumer results with Batch off and on. For runtime trials record
 fixture IDs, accuracy, latency, throughput, peak memory and package size.
 Missing evidence stays unknown. Require feasibility and [license approval](LICENSE-REVIEW.md)
-before adoption. Inventory [third-party inputs](THIRD-PARTY.md) per build,
+before adoption. The proposed [OpenCV spike](docs/008-opencv-spike.md) does not
+adopt OpenCV. Inventory [third-party inputs](THIRD-PARTY.md) per build,
 including model data rights, decoder flags, linkage and redistribution duties.
 
 ## Documentation checks

@@ -10,6 +10,8 @@ whether they process it live or replay a recording.
 
 This repository contains architecture decisions, module boundaries, and
 native build scaffolding. There is no runnable SDK, extraction API, or release package yet.
+OpenCV is not an SDK dependency. The proposed [OpenCV spike](docs/008-opencv-spike.md)
+is a no-go for adoption until the recorded Windows MSVC and Android runtime evidence exists.
 Every release will require Windows x64 and Android ARM64. Native CI checks
 compilation; runtime support is not verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).

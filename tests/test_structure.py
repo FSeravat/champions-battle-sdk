@@ -27,6 +27,7 @@ class StructureTests(unittest.TestCase):
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
         shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
+        shutil.copy(ROOT / "tests/opencv_probe.cpp", self.root / "tests")
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
@@ -255,3 +256,18 @@ class StructureTests(unittest.TestCase):
         (self.core / "input.cpp").write_text('#include <opencv2/videoio.hpp>')
         with self.assertRaisesRegex(ValueError, "Capture"):
             check(self.root)
+
+    def test_opencv_spike_adr(self):
+        path = self.root / "docs/008-opencv-spike.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "ADR 008 section: Approval status"),
+            (original.replace("### Linking", "### Builds"), "OpenCV topic: Linking"),
+            (re.sub(r"(?ms)(^### Linking\n).*?(?=^### )", r"\1 \n", original),
+             "OpenCV topic: Linking"),
+            (original + "\n[Evidence](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)

@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "PLATFORMS.md", self.root)
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
+        shutil.copy(ROOT / "CMakePresets.json", self.root)
         (self.root / "tests").mkdir()
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
@@ -55,6 +57,60 @@ class StructureTests(unittest.TestCase):
             ["Major", "1.2.3", "2.0.0"],
             ["Pre-1.0 break", "0.2.3", "0.3.0"],
         ])
+
+    def test_native_memory_policy(self):
+        path = self.root / "docs/006-native-memory.md"
+        original = path.read_text(encoding="utf8")
+        for content, error in [
+            ("", "ADR 006 section: Approval status"),
+            (original.replace("## Evidence", "## Results"), "ADR 006 section: Evidence"),
+            (re.sub(r"(?ms)(^## Context\n).*?(?=^## )", r"\1 \n", original),
+             "ADR 006 section: Context"),
+            (original.replace("### Buffers", "### Inputs"), "native memory topic: Buffers"),
+            (re.sub(r"(?ms)(^### Buffers\n).*?(?=^### |^## )", r"\1 \n", original),
+             "native memory topic: Buffers"),
+            (original + "\n[Guide](missing.md)", "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(content, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
+    def test_native_memory_examples(self):
+        path = self.root / "docs/006-native-memory.md"
+        original = path.read_text(encoding="utf8")
+        before, rest = original.split("### Examples\n", 1)
+        _, after = rest.split("\n## ", 1)
+        header = "| Case | Outcome | Retained memory after call |\n"
+        separator = "| --- | --- | --- |\n"
+        row = "| Live submission | `ok` | SDK frame copy |\n"
+        table = header + separator + row
+        path.write_text(before + "### Examples\n\n" + table + "\n## " + after, encoding="utf8")
+        check(self.root)
+        for examples, error in [
+            ("Examples will be added later.", "example table"),
+            (header + separator, "example table"),
+            (table.replace("Retained memory after call", "Memory"), "example table"),
+            (header + row, "example table"),
+            (table.replace("| --- |", "| -- |", 1), "example table"),
+            (header + separator + "| Live submission | `ok` |\n", "case and retained memory"),
+            (table.replace("Live submission", " "), "case and retained memory"),
+            (table.replace("SDK frame copy", " "), "case and retained memory"),
+            (table.replace("`ok`", "`unknown_status`"), "example outcome"),
+            (table.replace("`ok`", "ok"), "example outcome"),
+            (table.replace("`ok`", "`ok` or `cancelled`"), "example outcome"),
+        ]:
+            with self.subTest(examples=examples):
+                path.write_text(before + "### Examples\n\n" + examples + "\n## " + after,
+                                encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
+    def test_broken_binding_link(self):
+        path = self.root / "bindings/README.md"
+        path.write_text(path.read_text(encoding="utf8") + "\n[Guide](missing.md)", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "Broken link"):
+            check(self.root)
 
     def test_error_policy(self):
         path = self.root / "docs/004-errors-and-logging.md"

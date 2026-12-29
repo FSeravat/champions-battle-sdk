@@ -33,6 +33,23 @@ def check_topics(decision, label, required):
     for topic in required:
         if not topics.get(topic, "").strip():
             raise ValueError(f"Missing or empty {label} topic: {topic}")
+    return topics
+
+
+def check_memory_examples(examples, api_codes):
+    lines = [line.strip() for line in examples.splitlines() if line.strip().startswith("|")]
+    rows = [[cell.strip() for cell in line[1:-1].split("|")]
+            if line.endswith("|") else [] for line in lines]
+    if (len(rows) < 3 or rows[0] != ["Case", "Outcome", "Retained memory after call"]
+            or len(rows[1]) != 3
+            or not all(re.fullmatch(r":?-{3,}:?", cell) for cell in rows[1])):
+        raise ValueError("Missing or malformed native memory example table")
+    outcomes = {f"`{code}`" for code in api_codes}
+    for row in rows[2:]:
+        if len(row) != 3 or not row[0] or not row[2]:
+            raise ValueError("Invalid native memory example: expected a case and retained memory")
+        if row[1] not in outcomes:
+            raise ValueError("Invalid native memory example outcome: expected one API status in backticks")
 
 
 def check(root):
@@ -77,6 +94,13 @@ def check(root):
     }:
         raise ValueError("Invalid diagnostic example")
 
+    memory = guide.with_name("006-native-memory.md")
+    topics = check_topics(check_adr(memory, "ADR 006"), "native memory", (
+        "Buffers", "Handle lifetimes", "Allocator boundaries", "Callback retention",
+        "Disposal invariants", "Examples",
+    ))
+    check_memory_examples(topics["Examples"], api_codes)
+
     contributing = root / "CONTRIBUTING.md"
     check_sections(contributing, "contribution guide", (
         "Local setup", "Test expectations", "Pull request scope",
@@ -92,7 +116,7 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 contributing, root / "fixtures/README.md"]:
+                 memory, contributing, root / "fixtures/README.md", root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

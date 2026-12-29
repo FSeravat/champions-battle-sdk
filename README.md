@@ -62,3 +62,7 @@ git -C /tmp/champions-battle-sdk-clean ls-files
 Record the clone result and commit, confirm that the status is empty, and
 inspect the files for consumer applications. The default branch may differ
 from the PR head inspected above.
+
+## Repository layout
+
+See the [module boundaries and verification guide](docs/architecture.md).

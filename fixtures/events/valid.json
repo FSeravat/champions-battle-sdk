@@ -1,0 +1,131 @@
+{
+    "schema_version":  "0.1.0",
+    "operation_id":  "synthetic-1",
+    "mode":  "live",
+    "observations":  [
+                         {
+                             "id":  "obs-1",
+                             "confidence":  null,
+                             "frame_id":  "frame-1",
+                             "region":  {
+                                            "y":  0,
+                                            "width":  100,
+                                            "height":  20,
+                                            "x":  0
+                                        },
+                             "provenance":  {
+                                                "source_ids":  [
+
+                                                               ],
+                                                "component":  "extractor",
+                                                "version":  "0.1.0"
+                                            },
+                             "timestamp_ms":  40,
+                             "unknowns":  [
+                                              {
+                                                  "path":  "confidence",
+                                                  "reason":  "unavailable"
+                                              }
+                                          ]
+                         }
+                     ],
+    "raw_ocr":  [
+                    {
+                        "id":  "ocr-1",
+                        "text":  " A?B ",
+                        "confidence":  0.42,
+                        "provenance":  {
+                                           "source_ids":  [
+                                                              "obs-1"
+                                                          ],
+                                           "component":  "ocr",
+                                           "version":  "0.1.0"
+                                       },
+                        "timestamp_ms":  40,
+                        "unknowns":  [
+
+                                     ]
+                    }
+                ],
+    "normalized_text":  [
+                            {
+                                "id":  "text-1",
+                                "text":  "A?B",
+                                "confidence":  null,
+                                "provenance":  {
+                                                   "source_ids":  [
+                                                                      "ocr-1"
+                                                                  ],
+                                                   "component":  "normalizer",
+                                                   "version":  "0.1.0"
+                                               },
+                                "timestamp_ms":  40,
+                                "unknowns":  [
+                                                 {
+                                                     "path":  "confidence",
+                                                     "reason":  "unavailable"
+                                                 }
+                                             ]
+                            }
+                        ],
+    "events":  [
+                   {
+                       "id":  "event-1",
+                       "data":  {
+
+                                },
+                       "confidence":  null,
+                       "event_type":  null,
+                       "provenance":  {
+                                          "source_ids":  [
+                                                             "text-1"
+                                                         ],
+                                          "component":  "parser",
+                                          "version":  "0.1.0"
+                                      },
+                       "timestamp_ms":  40,
+                       "unknowns":  [
+                                        {
+                                            "path":  "confidence",
+                                            "reason":  "unavailable"
+                                        },
+                                        {
+                                            "path":  "event_type",
+                                            "reason":  "ambiguous"
+                                        }
+                                    ]
+                   }
+               ],
+    "state":  [
+                  {
+                      "id":  "state-1",
+                      "data":  {
+                                   "identity":  null
+                               },
+                      "confidence":  null,
+                      "provenance":  {
+                                         "source_ids":  [
+                                                            "event-1"
+                                                        ],
+                                         "component":  "parser",
+                                         "version":  "0.1.0"
+                                     },
+                      "timestamp_ms":  40,
+                      "unknowns":  [
+                                       {
+                                           "path":  "confidence",
+                                           "reason":  "unavailable"
+                                       },
+                                       {
+                                           "path":  "data.identity",
+                                           "reason":  "unrecognized"
+                                       }
+                                   ]
+                  }
+              ],
+    "export":  {
+                   "destination":  "local",
+                   "format":  "json"
+               },
+    "completion":  "ok"
+}

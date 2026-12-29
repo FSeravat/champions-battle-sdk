@@ -10,7 +10,7 @@ x64 or Android ARM64 package was available to inspect.
 
 | Category | Source and version | License | Redistribution obligations | Approval |
 | --- | --- | --- | --- | --- |
-| Dependencies (direct, transitive and build tools) | None declared | N/A | Nothing bundled | None requested |
+| Development checks only | PyPI clang-format and clang-tidy 18.1.8 ([pins](tests/requirements-quality.txt)) | Wheel metadata reports Apache 2.0 | Nothing bundled, redistribution review pending | No distribution approval claimed |
 | Models and weights | None present | N/A | Nothing bundled | None requested |
 | Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |
 | Datasets and test media | None present | N/A | Nothing bundled | None requested |

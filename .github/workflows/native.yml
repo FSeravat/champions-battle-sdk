@@ -1,6 +1,16 @@
 name: Native builds
 on: [push, pull_request]
 jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r tests/requirements-quality.txt
+      - run: python tests/check_quality.py
+      - run: python tests/check_build.py -G Ninja -DCMAKE_CXX_CLANG_TIDY=clang-tidy
   windows:
     runs-on: windows-2022
     steps:

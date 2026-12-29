@@ -1,0 +1,22 @@
+{
+    "schema_version":  "0.1.0",
+    "operation_id":  "synthetic-1",
+    "mode":  "live",
+    "observations":  [
+
+                     ],
+    "raw_ocr":  [
+
+                ],
+    "normalized_text":  [
+
+                        ],
+    "events":  [
+
+               ],
+    "state":  [
+
+              ],
+    "export":  null,
+    "completion":  "engine_error"
+}

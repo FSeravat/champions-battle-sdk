@@ -1,0 +1,499 @@
+{
+    "$id":  "urn:champions-battle-sdk:events:0.1.0",
+    "properties":  {
+                       "mode":  {
+                                    "enum":  [
+                                                 "live",
+                                                 "batch"
+                                             ]
+                                },
+                       "operation_id":  {
+                                            "$ref":  "#/$defs/id"
+                                        },
+                       "state":  {
+                                     "items":  {
+                                                   "$ref":  "#/$defs/state"
+                                               },
+                                     "type":  "array"
+                                 },
+                       "schema_version":  {
+                                              "const":  "0.1.0"
+                                          },
+                       "normalized_text":  {
+                                               "items":  {
+                                                             "$ref":  "#/$defs/normalized_text"
+                                                         },
+                                               "type":  "array"
+                                           },
+                       "completion":  {
+                                          "enum":  [
+                                                       null,
+                                                       "ok",
+                                                       "invalid_argument",
+                                                       "unsupported",
+                                                       "resource_limit",
+                                                       "would_block",
+                                                       "closed",
+                                                       "io_error",
+                                                       "decode_error",
+                                                       "engine_error",
+                                                       "cancelled"
+                                                   ]
+                                      },
+                       "export":  {
+                                      "oneOf":  [
+                                                    {
+                                                        "type":  "null"
+                                                    },
+                                                    {
+                                                        "properties":  {
+                                                                           "destination":  {
+                                                                                               "const":  "local"
+                                                                                           },
+                                                                           "format":  {
+                                                                                          "const":  "json"
+                                                                                      }
+                                                                       },
+                                                        "type":  "object",
+                                                        "required":  [
+                                                                         "format",
+                                                                         "destination"
+                                                                     ]
+                                                    }
+                                                ]
+                                  },
+                       "events":  {
+                                      "items":  {
+                                                    "$ref":  "#/$defs/events"
+                                                },
+                                      "type":  "array"
+                                  },
+                       "raw_ocr":  {
+                                       "items":  {
+                                                     "$ref":  "#/$defs/raw_ocr"
+                                                 },
+                                       "type":  "array"
+                                   },
+                       "observations":  {
+                                            "items":  {
+                                                          "$ref":  "#/$defs/observations"
+                                                      },
+                                            "type":  "array"
+                                        }
+                   },
+    "type":  "object",
+    "required":  [
+                     "schema_version",
+                     "operation_id",
+                     "mode",
+                     "observations",
+                     "raw_ocr",
+                     "normalized_text",
+                     "events",
+                     "state",
+                     "export",
+                     "completion"
+                 ],
+    "$defs":  {
+                  "unknown":  {
+                                  "properties":  {
+                                                     "path":  {
+                                                                  "minLength":  1,
+                                                                  "type":  "string"
+                                                              },
+                                                     "reason":  {
+                                                                    "enum":  [
+                                                                                 "unavailable",
+                                                                                 "unrecognized",
+                                                                                 "ambiguous",
+                                                                                 "redacted",
+                                                                                 "failed"
+                                                                             ]
+                                                                }
+                                                 },
+                                  "type":  "object",
+                                  "required":  [
+                                                   "path",
+                                                   "reason"
+                                               ]
+                              },
+                  "id":  {
+                             "minLength":  1,
+                             "type":  "string"
+                         },
+                  "normalized_text":  {
+                                          "properties":  {
+                                                             "id":  {
+                                                                        "$ref":  "#/$defs/id"
+                                                                    },
+                                                             "text":  {
+                                                                          "type":  [
+                                                                                       "string",
+                                                                                       "null"
+                                                                                   ]
+                                                                      },
+                                                             "confidence":  {
+                                                                                "maximum":  1,
+                                                                                "type":  [
+                                                                                             "number",
+                                                                                             "null"
+                                                                                         ],
+                                                                                "minimum":  0
+                                                                            },
+                                                             "provenance":  {
+                                                                                "properties":  {
+                                                                                                   "source_ids":  {
+                                                                                                                      "uniqueItems":  true,
+                                                                                                                      "items":  {
+                                                                                                                                    "$ref":  "#/$defs/id"
+                                                                                                                                },
+                                                                                                                      "type":  "array"
+                                                                                                                  },
+                                                                                                   "component":  {
+                                                                                                                     "minLength":  1,
+                                                                                                                     "type":  "string"
+                                                                                                                 },
+                                                                                                   "version":  {
+                                                                                                                   "minLength":  1,
+                                                                                                                   "type":  [
+                                                                                                                                "string",
+                                                                                                                                "null"
+                                                                                                                            ]
+                                                                                                               }
+                                                                                               },
+                                                                                "type":  "object",
+                                                                                "required":  [
+                                                                                                 "component",
+                                                                                                 "version",
+                                                                                                 "source_ids"
+                                                                                             ]
+                                                                            },
+                                                             "timestamp_ms":  {
+                                                                                  "maximum":  9223372036854775807,
+                                                                                  "type":  "integer",
+                                                                                  "minimum":  0
+                                                                              },
+                                                             "unknowns":  {
+                                                                              "items":  {
+                                                                                            "$ref":  "#/$defs/unknown"
+                                                                                        },
+                                                                              "type":  "array"
+                                                                          }
+                                                         },
+                                          "type":  "object",
+                                          "required":  [
+                                                           "id",
+                                                           "text",
+                                                           "confidence",
+                                                           "provenance",
+                                                           "timestamp_ms",
+                                                           "unknowns"
+                                                       ]
+                                      },
+                  "state":  {
+                                "properties":  {
+                                                   "id":  {
+                                                              "$ref":  "#/$defs/id"
+                                                          },
+                                                   "data":  {
+                                                                "type":  "object"
+                                                            },
+                                                   "confidence":  {
+                                                                      "maximum":  1,
+                                                                      "type":  [
+                                                                                   "number",
+                                                                                   "null"
+                                                                               ],
+                                                                      "minimum":  0
+                                                                  },
+                                                   "provenance":  {
+                                                                      "properties":  {
+                                                                                         "source_ids":  {
+                                                                                                            "uniqueItems":  true,
+                                                                                                            "items":  {
+                                                                                                                          "$ref":  "#/$defs/id"
+                                                                                                                      },
+                                                                                                            "type":  "array"
+                                                                                                        },
+                                                                                         "component":  {
+                                                                                                           "minLength":  1,
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                         "version":  {
+                                                                                                         "minLength":  1,
+                                                                                                         "type":  [
+                                                                                                                      "string",
+                                                                                                                      "null"
+                                                                                                                  ]
+                                                                                                     }
+                                                                                     },
+                                                                      "type":  "object",
+                                                                      "required":  [
+                                                                                       "component",
+                                                                                       "version",
+                                                                                       "source_ids"
+                                                                                   ]
+                                                                  },
+                                                   "timestamp_ms":  {
+                                                                        "maximum":  9223372036854775807,
+                                                                        "type":  "integer",
+                                                                        "minimum":  0
+                                                                    },
+                                                   "unknowns":  {
+                                                                    "items":  {
+                                                                                  "$ref":  "#/$defs/unknown"
+                                                                              },
+                                                                    "type":  "array"
+                                                                }
+                                               },
+                                "type":  "object",
+                                "required":  [
+                                                 "id",
+                                                 "data",
+                                                 "confidence",
+                                                 "provenance",
+                                                 "timestamp_ms",
+                                                 "unknowns"
+                                             ]
+                            },
+                  "observations":  {
+                                       "properties":  {
+                                                          "id":  {
+                                                                     "$ref":  "#/$defs/id"
+                                                                 },
+                                                          "confidence":  {
+                                                                             "maximum":  1,
+                                                                             "type":  [
+                                                                                          "number",
+                                                                                          "null"
+                                                                                      ],
+                                                                             "minimum":  0
+                                                                         },
+                                                          "frame_id":  {
+                                                                           "$ref":  "#/$defs/id"
+                                                                       },
+                                                          "region":  {
+                                                                         "properties":  {
+                                                                                            "y":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "minimum":  0
+                                                                                                  },
+                                                                                            "width":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "minimum":  1
+                                                                                                      },
+                                                                                            "height":  {
+                                                                                                           "type":  "integer",
+                                                                                                           "minimum":  1
+                                                                                                       },
+                                                                                            "x":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "minimum":  0
+                                                                                                  }
+                                                                                        },
+                                                                         "type":  "object",
+                                                                         "required":  [
+                                                                                          "x",
+                                                                                          "y",
+                                                                                          "width",
+                                                                                          "height"
+                                                                                      ]
+                                                                     },
+                                                          "provenance":  {
+                                                                             "properties":  {
+                                                                                                "source_ids":  {
+                                                                                                                   "uniqueItems":  true,
+                                                                                                                   "items":  {
+                                                                                                                                 "$ref":  "#/$defs/id"
+                                                                                                                             },
+                                                                                                                   "type":  "array"
+                                                                                                               },
+                                                                                                "component":  {
+                                                                                                                  "minLength":  1,
+                                                                                                                  "type":  "string"
+                                                                                                              },
+                                                                                                "version":  {
+                                                                                                                "minLength":  1,
+                                                                                                                "type":  [
+                                                                                                                             "string",
+                                                                                                                             "null"
+                                                                                                                         ]
+                                                                                                            }
+                                                                                            },
+                                                                             "type":  "object",
+                                                                             "required":  [
+                                                                                              "component",
+                                                                                              "version",
+                                                                                              "source_ids"
+                                                                                          ]
+                                                                         },
+                                                          "timestamp_ms":  {
+                                                                               "maximum":  9223372036854775807,
+                                                                               "type":  "integer",
+                                                                               "minimum":  0
+                                                                           },
+                                                          "unknowns":  {
+                                                                           "items":  {
+                                                                                         "$ref":  "#/$defs/unknown"
+                                                                                     },
+                                                                           "type":  "array"
+                                                                       }
+                                                      },
+                                       "type":  "object",
+                                       "required":  [
+                                                        "id",
+                                                        "confidence",
+                                                        "frame_id",
+                                                        "region",
+                                                        "provenance",
+                                                        "timestamp_ms",
+                                                        "unknowns"
+                                                    ]
+                                   },
+                  "events":  {
+                                 "properties":  {
+                                                    "id":  {
+                                                               "$ref":  "#/$defs/id"
+                                                           },
+                                                    "data":  {
+                                                                 "type":  "object"
+                                                             },
+                                                    "confidence":  {
+                                                                       "maximum":  1,
+                                                                       "type":  [
+                                                                                    "number",
+                                                                                    "null"
+                                                                                ],
+                                                                       "minimum":  0
+                                                                   },
+                                                    "event_type":  {
+                                                                       "minLength":  1,
+                                                                       "type":  [
+                                                                                    "string",
+                                                                                    "null"
+                                                                                ]
+                                                                   },
+                                                    "provenance":  {
+                                                                       "properties":  {
+                                                                                          "source_ids":  {
+                                                                                                             "uniqueItems":  true,
+                                                                                                             "items":  {
+                                                                                                                           "$ref":  "#/$defs/id"
+                                                                                                                       },
+                                                                                                             "type":  "array"
+                                                                                                         },
+                                                                                          "component":  {
+                                                                                                            "minLength":  1,
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                          "version":  {
+                                                                                                          "minLength":  1,
+                                                                                                          "type":  [
+                                                                                                                       "string",
+                                                                                                                       "null"
+                                                                                                                   ]
+                                                                                                      }
+                                                                                      },
+                                                                       "type":  "object",
+                                                                       "required":  [
+                                                                                        "component",
+                                                                                        "version",
+                                                                                        "source_ids"
+                                                                                    ]
+                                                                   },
+                                                    "timestamp_ms":  {
+                                                                         "maximum":  9223372036854775807,
+                                                                         "type":  "integer",
+                                                                         "minimum":  0
+                                                                     },
+                                                    "unknowns":  {
+                                                                     "items":  {
+                                                                                   "$ref":  "#/$defs/unknown"
+                                                                               },
+                                                                     "type":  "array"
+                                                                 }
+                                                },
+                                 "type":  "object",
+                                 "required":  [
+                                                  "id",
+                                                  "data",
+                                                  "confidence",
+                                                  "event_type",
+                                                  "provenance",
+                                                  "timestamp_ms",
+                                                  "unknowns"
+                                              ]
+                             },
+                  "raw_ocr":  {
+                                  "properties":  {
+                                                     "id":  {
+                                                                "$ref":  "#/$defs/id"
+                                                            },
+                                                     "text":  {
+                                                                  "type":  [
+                                                                               "string",
+                                                                               "null"
+                                                                           ]
+                                                              },
+                                                     "confidence":  {
+                                                                        "maximum":  1,
+                                                                        "type":  [
+                                                                                     "number",
+                                                                                     "null"
+                                                                                 ],
+                                                                        "minimum":  0
+                                                                    },
+                                                     "provenance":  {
+                                                                        "properties":  {
+                                                                                           "source_ids":  {
+                                                                                                              "uniqueItems":  true,
+                                                                                                              "items":  {
+                                                                                                                            "$ref":  "#/$defs/id"
+                                                                                                                        },
+                                                                                                              "type":  "array"
+                                                                                                          },
+                                                                                           "component":  {
+                                                                                                             "minLength":  1,
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                           "version":  {
+                                                                                                           "minLength":  1,
+                                                                                                           "type":  [
+                                                                                                                        "string",
+                                                                                                                        "null"
+                                                                                                                    ]
+                                                                                                       }
+                                                                                       },
+                                                                        "type":  "object",
+                                                                        "required":  [
+                                                                                         "component",
+                                                                                         "version",
+                                                                                         "source_ids"
+                                                                                     ]
+                                                                    },
+                                                     "timestamp_ms":  {
+                                                                          "maximum":  9223372036854775807,
+                                                                          "type":  "integer",
+                                                                          "minimum":  0
+                                                                      },
+                                                     "unknowns":  {
+                                                                      "items":  {
+                                                                                    "$ref":  "#/$defs/unknown"
+                                                                                },
+                                                                      "type":  "array"
+                                                                  }
+                                                 },
+                                  "type":  "object",
+                                  "required":  [
+                                                   "id",
+                                                   "text",
+                                                   "confidence",
+                                                   "provenance",
+                                                   "timestamp_ms",
+                                                   "unknowns"
+                                               ]
+                              }
+              },
+    "title":  "Champions operation event document",
+    "$schema":  "https://json-schema.org/draft/2020-12/schema"
+}

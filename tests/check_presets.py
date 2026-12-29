@@ -10,7 +10,7 @@ parser.add_argument("platform", choices=("windows", "android"))
 platform = parser.parse_args().platform
 
 for invalid in ("", f"{platform}-unknown"):
-    result = subprocess.run(["cmake", "--preset", invalid], capture_output=True)
+    result = subprocess.run(["cmake", f"--preset={invalid}"], capture_output=True)
     if result.returncode == 0:
         raise RuntimeError(f"Accepted invalid preset {invalid!r}")
 

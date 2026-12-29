@@ -40,7 +40,8 @@ cmake --build --preset android-release
 ```
 
 Use the same name for both steps. Each preset has its own single configuration
-in `build/<preset>`. Empty and unknown names fail. Android requires
+in `build/<preset>`. Unknown names and the explicit empty form `--preset=` fail;
+`--preset ""` may instead configure without a preset. Android requires
 `ANDROID_NDK_HOME` pointing to the NDK root. A missing toolchain or generator
 fails configuration. These settings are build defaults, with distribution
 requirements tracked in the [platform matrix](PLATFORMS.md).

@@ -28,7 +28,7 @@ def check(root):
         if not sections.get(heading, "").strip():
             raise ValueError(f"Missing or empty ADR template section: {heading}")
 
-    for path in [root / "README.md", guide, template]:
+    for path in [root / "README.md", guide, template, root / "fixtures/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

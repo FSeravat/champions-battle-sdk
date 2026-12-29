@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import unittest
@@ -35,6 +36,26 @@ class StructureTests(unittest.TestCase):
                 path.write_text(content, encoding="utf8")
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
+
+    def test_fixture_guide(self):
+        guide = (self.root / "fixtures/README.md").read_text(encoding="utf8")
+        for heading in ("Authorization and provenance", "Consent and redaction",
+                        "Non-redistributable fixtures", "Coverage", "Annotation conventions"):
+            self.assertIn("## " + heading, guide.splitlines())
+            body = guide.split("## " + heading, 1)[1].split("\n## ", 1)[0]
+            self.assertTrue(body.strip(), heading)
+        example = json.loads(guide.split("```json\n", 1)[1].split("```", 1)[0])
+        self.assertEqual((example["frame"], example["start_ms"], example["end_ms"]), (0, 0, 40))
+        left, top, right, bottom = example["region"]
+        self.assertTrue(0 <= left < right <= 1280 and 0 <= top < bottom <= 720)
+        self.assertEqual(example["raw"], "Go? ")
+        self.assertEqual(example["interpretation"], "unknown")
+        self.assertEqual(example["confidence"], "unknown")
+
+    def test_broken_fixture_link(self):
+        (self.root / "fixtures/README.md").write_text("[missing](missing.md)")
+        with self.assertRaisesRegex(ValueError, "Broken link"):
+            check(self.root)
 
     def test_empty(self):
         (self.core / "README.md").write_text("")

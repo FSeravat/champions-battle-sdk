@@ -22,6 +22,8 @@ remain future work.
 
 Apache-2.0 is proposed and pending approval. This repository makes no
 Apache-2.0 license grant. See the [license review](LICENSE-REVIEW.md).
+Check the [third-party inventory](THIRD-PARTY.md) before adding dependencies
+or distributing assets.
 
 Champions Battle SDK is an independent, unofficial project. It is unaffiliated
 with and has no endorsement from The Pokémon Company, Nintendo, Game Freak,

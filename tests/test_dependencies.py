@@ -18,9 +18,12 @@ class DependencyTests(unittest.TestCase):
                 revision({**self.manifest, "builtin-baseline": pin})
 
     def test_unreviewed_inputs(self):
+        modified = {**self.manifest["features"]["tests"], "dependencies": ["gtest", "ffmpeg"]}
         for change in ({"dependencies": ["ffmpeg"]}, {"features": {}},
-                       {"dependencies": None}):
-            with self.assertRaises(ValueError):
+                       {"dependencies": None}, {"default-features": ["tests"]},
+                       {"overrides": [{"name": "gtest", "version": "1.17.0"}]},
+                       {"features": {"tests": modified}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
                 revision({**self.manifest, **change})
 
     def test_existing_checkout(self):

@@ -13,9 +13,13 @@ def revision(manifest):
     if not isinstance(pin, str) or not re.fullmatch("[0-9a-f]{40}", pin):
         raise ValueError("Expected a full lowercase vcpkg commit")
     if manifest.get("dependencies") != [] or set(manifest) != {
-        "name", "version-string", "builtin-baseline", "dependencies"
+        "name", "version-string", "builtin-baseline", "dependencies", "features", "overrides"
     }:
-        raise ValueError("Only the empty SDK dependency manifest is approved")
+        raise ValueError("Expected an empty SDK dependency list and no default features")
+    tests = {"description": "Native SDK smoke tests", "dependencies": ["gtest"]}
+    overrides = [{"name": "gtest", "version": "1.17.0#1"}]
+    if manifest["features"] != {"tests": tests} or manifest["overrides"] != overrides:
+        raise ValueError("Only the pinned GoogleTest feature is allowed")
     return pin
 
 

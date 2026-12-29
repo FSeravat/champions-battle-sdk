@@ -26,6 +26,19 @@ class StructureTests(unittest.TestCase):
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
+    def test_error_policy(self):
+        path = self.root / "docs/004-errors-and-logging.md"
+        original = path.read_text(encoding="utf8")
+        for old, new, error in [
+            ("### Privacy", "", "error topic"),
+            ("| closed |", "| unknown |", "error statuses"),
+            ('"timestamp_ms":null', '"timestamp_ms":null,"text":"private"', "diagnostic example"),
+            ("002-public-api.md", "missing.md", "Broken link"),
+        ]:
+            with self.subTest(old=old), self.assertRaisesRegex(ValueError, error):
+                path.write_text(original.replace(old, new), encoding="utf8")
+                check(self.root)
+
     def test_security_policy(self):
         path = self.root / "SECURITY.md"
         original = path.read_text(encoding="utf8")

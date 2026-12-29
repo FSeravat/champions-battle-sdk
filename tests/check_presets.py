@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 
 parser = argparse.ArgumentParser()
@@ -60,3 +61,19 @@ for mode in ("Debug", "Release"):
         if report.get(key) != value:
             raise RuntimeError(f"{name}: expected report {key}={value}, got {report.get(key)!r}")
     print(Path("build", name, "generated", "native-build-info.txt").read_text())
+
+if platform == "android":
+    with tempfile.TemporaryDirectory() as directory:
+        for legacy, requested, effective in (("ON", "16", "21"), ("OFF", "26", "26")):
+            build = Path(directory, legacy)
+            subprocess.run([
+                "cmake", "-S", ".", "-B", build, "-G", "Ninja",
+                f"-DCMAKE_TOOLCHAIN_FILE={Path(os.environ['ANDROID_NDK_HOME'], 'build/cmake/android.toolchain.cmake')}",
+                "-DANDROID_ABI=arm64-v8a", f"-DANDROID_PLATFORM=android-{requested}",
+                f"-DANDROID_USE_LEGACY_TOOLCHAIN_FILE={legacy}",
+            ], check=True)
+            report = dict(line.split("=", 1) for line in
+                          (build / "generated/native-build-info.txt").read_text().splitlines())
+            if report.get("android_api") != effective:
+                raise RuntimeError(
+                    f"legacy={legacy}: expected API {effective}, got {report.get('android_api')!r}")

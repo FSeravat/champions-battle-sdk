@@ -12,6 +12,7 @@ x64 or Android ARM64 package was available to inspect.
 | --- | --- | --- | --- | --- |
 | SDK libraries (direct and transitive) | None declared | N/A | Nothing bundled | None requested |
 | CI dependency manager | [vcpkg](https://github.com/microsoft/vcpkg/tree/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0), upstream bootstrap, both targets | [MIT](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/LICENSE.txt) | Nothing bundled, binary redistribution unreviewed | Proposed |
+| Development checks only | PyPI clang-format and clang-tidy 18.1.8 ([pins](tests/requirements-quality.txt)) | Wheel metadata reports Apache 2.0 | Nothing bundled, redistribution review pending | No distribution approval claimed |
 | Models and weights | None present | N/A | Nothing bundled | None requested |
 | Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |
 | Datasets and test media | None present | N/A | Nothing bundled | None requested |

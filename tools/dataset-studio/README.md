@@ -2,8 +2,9 @@
 
 Studio is an independent, offline development tool. Use the headless
 [project commands](../../docs/dataset-studio-workspace.md) to create, open,
-save progress, duplicate and migrate local workspaces. Inspect local video
-headers with the [video commands](../../docs/dataset-studio-video.md).
+save progress, duplicate and migrate local workspaces. Use the
+[video commands](../../docs/dataset-studio-video.md) to inspect headers,
+register local videos and update their locations after a move.
 There is no frame decoder, GUI or installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.

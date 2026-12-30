@@ -47,15 +47,19 @@ duration, Matroska segment duration or AVI stream length. The capability
 
 ## Registration and relocation
 
-**Approval pending.** [ADR 015](015-studio-packaging.md) leaves decoder
-approval open. The CLI allows probing and blocks import and relocation
-pending owner approval of metadata-only registration. These commands
-describe the [service](../tools/dataset-studio/dataset_studio/services/videos.py)
-workflow after approval. No third-party build is enabled.
+[ADR 015](015-studio-packaging.md) allows the
+[service](../tools/dataset-studio/dataset_studio/services/videos.py) to
+register metadata and relocate sources without a decoder. Import the
+files first. If you later move a file within the media root, use its
+returned source ID and new relative path to update the project.
 
 ```powershell
-& $dev -I -B $studio project import $project --media-root $clips a.mp4 folder/b.mkv `
+$report = & $dev -I -B $studio project import $project --media-root $clips a.mp4 folder/b.mkv `
     --origin synthetic --created 2026-12-30 --retain-decision synthetic-test --expires never
+$first = ($report | ConvertFrom-Json).results[0]
+if (-not $first.source_id) { throw $first.message }
+$sourceId = $first.source_id
+# After moving a.mp4 to new/a.mp4 on disk
 & $dev -I -B $studio project relocate $project --media-root $clips $sourceId new/a.mp4
 ```
 

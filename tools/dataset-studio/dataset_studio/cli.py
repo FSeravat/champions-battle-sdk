@@ -1,6 +1,5 @@
 """Headless entry point. Keep desktop dependencies out of this module."""
 
-
 import json
 import sys
 
@@ -9,9 +8,6 @@ from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, require
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace
-
-# ADR 015 requires owner approval before enabling ingestion.
-REGISTRATION_APPROVED = False
 
 
 def main(args):
@@ -29,8 +25,6 @@ def main(args):
         elif args.action == "migrate":
             project = workspace.migrate()
         elif args.action in ("probe", "import", "relocate"):
-            require(args.action == "probe" or REGISTRATION_APPROVED,
-                    "Registration pending approval. Use project probe for metadata only.")
             videos = Videos(workspace, LocalMedia(args.media_root), HeaderProbe())
             if args.action == "probe":
                 project, results = videos.inspect(args.paths)

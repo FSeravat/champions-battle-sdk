@@ -103,12 +103,29 @@ class StudioSmoke(unittest.TestCase):
         report = json.loads(output)
         self.assertEqual(report["sources"], 0)
         self.assertEqual([r["status"] for r in report["results"]], ["probed", "missing"])
-        blocked = self.command(self.python, "project", "import", *arguments,
-                               "--origin", "synthetic", "--created", "2026-12-30",
-                               "--retain-decision", "synthetic-test", "--expires", "never",
-                               expected=1)
-        self.assertIn("pending approval", blocked)
-        self.assertNotIn("private", blocked)
+        grant = ["--origin", "synthetic", "--created", "2026-12-30",
+                 "--retain-decision", "synthetic-test", "--expires", "never"]
+        output = self.command(self.python, "project", "import", *arguments, *grant, expected=1)
+        self.assertNotIn("private", output)
+        report = json.loads(output)
+        self.assertEqual(report["sources"], 1)
+        self.assertEqual(report["frames"], 0)
+        self.assertEqual([r["status"] for r in report["results"]], ["imported", "missing"])
+        source = report["results"][0]
+        self.assertEqual(source["video"]["decoder"], "metadata_only")
+
+        (media / "private.mp4").rename(media / "moved.mp4")
+        root = [project, "--media-root", media]
+        moved = self.command(self.python, "project", "relocate", *root,
+                             source["source_id"], "moved.mp4")
+        reopened = json.loads(self.command(self.python, "project", "open", *root))
+        self.assertEqual(reopened["missing_sources"], [])
+        self.assertEqual(reopened["revision"], json.loads(moved)["revision"])
+        retry = json.loads(self.command(self.python, "project", "import", *root,
+                                        "moved.mp4", *grant))
+        self.assertEqual(retry["results"][0]["status"], "duplicate")
+        self.assertEqual(retry["results"][0]["source_id"], source["source_id"])
+        self.assertEqual(retry["revision"], reopened["revision"])
 
     def test_require_provisioned_environment_and_current_lock(self):
         self.assertIn("Run setup", self.command(self.base, "launch", expected=2))

@@ -105,6 +105,20 @@ def check(root):
         "Linking", "Packaging size", "Image operations", "ABI and runtime",
         "License notices", "Go or no-go",
     ))
+    ffmpeg = guide.with_name("009-ffmpeg.md")
+    profile = check_topics(check_adr(ffmpeg, "ADR 009"), "FFmpeg", (
+        "Decoder configuration", "Container and codec coverage", "Linking and distribution",
+    ))["Decoder configuration"]
+    flags = re.search(r"^```text\n(.*?)^```$", profile, re.M | re.S)
+    expected_flags = [
+        "--disable-all", "--disable-autodetect", "--disable-network", "--disable-static",
+        "--enable-shared", "--disable-gpl", "--disable-version3", "--disable-nonfree",
+        "--enable-avutil", "--enable-avcodec", "--enable-avformat", "--enable-swscale",
+        "--enable-demuxer=mov,matroska", "--enable-parser=h264,hevc,vp8,vp9",
+        "--enable-decoder=h264,hevc,vp8,vp9",
+    ]
+    if not flags or flags.group(1).split() != expected_flags:
+        raise ValueError("Unexpected FFmpeg evaluation configuration")
 
     platforms = root / "PLATFORMS.md"
     matrix = "Decision (M01-004)"
@@ -141,7 +155,8 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, opencv, platforms, contributing, root / "fixtures/README.md",
+                 memory, opencv, ffmpeg, root / "THIRD-PARTY.md", platforms, contributing,
+                 root / "fixtures/README.md",
                  root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():

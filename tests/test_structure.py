@@ -23,11 +23,14 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
         shutil.copy(ROOT / "CMakePresets.json", self.root)
+        shutil.copy(ROOT / "CMakeLists.txt", self.root)
+        shutil.copy(ROOT / "vcpkg.json", self.root)
         (self.root / "tests").mkdir()
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
-        shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
-        shutil.copy(ROOT / "tests/opencv_probe.cpp", self.root / "tests")
+        for name in ("check_structure.py", "opencv_probe.cpp", "check_ffmpeg.py",
+                     "requirements-quality.txt"):
+            shutil.copy(ROOT / "tests" / name, self.root / "tests")
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
@@ -256,6 +259,23 @@ class StructureTests(unittest.TestCase):
         (self.core / "input.cpp").write_text('#include <opencv2/videoio.hpp>')
         with self.assertRaisesRegex(ValueError, "Capture"):
             check(self.root)
+
+    def test_ffmpeg_evaluation(self):
+        path = self.root / "docs/009-ffmpeg.md"
+        original = path.read_text(encoding="utf8")
+        for old, new, error in [
+            ("## Licensing", "## Notes", "ADR 009 section: Licensing"),
+            ("### Container and codec coverage", "### Formats", "FFmpeg topic: Container"),
+            ("--disable-network", "", "FFmpeg evaluation configuration"),
+            ("--disable-gpl", "--disable-gpl --enable-gpl", "FFmpeg evaluation configuration"),
+            ("--disable-nonfree", "--enable-nonfree", "FFmpeg evaluation configuration"),
+            ("--enable-demuxer=mov,matroska", "--enable-demuxer=mov", "FFmpeg evaluation configuration"),
+            ("../tests/check_ffmpeg.py", "missing.py", "Broken link"),
+        ]:
+            with self.subTest(old=old):
+                path.write_text(original.replace(old, new), encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
 
     def test_opencv_spike_adr(self):
         path = self.root / "docs/008-opencv-spike.md"

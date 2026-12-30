@@ -41,9 +41,10 @@ Keep candidate libraries private to their adapters. Evaluate OpenCV for
 image operations in vision, as recorded by the proposed
 [OpenCV spike](008-opencv-spike.md), and Tesseract for local text recognition in OCR
 against smaller task-specific implementations. Compare accuracy, latency,
-peak memory and package size on the same authorized inputs. Compare FFmpeg
-with platform decoders for timestamp consistency and format coverage in
-Batch alone. Live must build without FFmpeg. Today `CHAMPIONS_BUILD_BATCH`
+peak memory and package size on the same authorized inputs. Compare
+[FFmpeg](009-ffmpeg.md) with platform decoders for timestamp consistency
+and format coverage in Batch alone. Live must build without FFmpeg.
+Today `CHAMPIONS_BUILD_BATCH`
 defaults to OFF and ON adds only a scaffold, with no decoder dependency.
 
 ## Evidence

@@ -25,19 +25,21 @@ evidence, record **unknown** and keep redistribution on hold. The
 proposal and unresolved naming questions separately. Keep game captures,
 artwork and derived data out of examples, tests and packages until cleared.
 
-## Candidate dependency
+## Candidate dependency: FFmpeg
 
-**[FFmpeg](https://ffmpeg.org/) — unapproved.** No version, source revision,
-linkage or configuration has been selected. Live-only builds must work
-without FFmpeg. Feasibility and licensing review remain open on both targets.
+**[FFmpeg](https://ffmpeg.org/) — unapproved.** [ADR 009](docs/009-ffmpeg.md)
+records the evaluation inputs, SHA-256 digests and redistribution checks.
+No binaries, generated clips or build dependencies ship. Live stays independent.
 
-[Upstream licensing guidance](https://ffmpeg.org/legal.html) identifies
-LGPL-2.1-or-later as the baseline. Optional GPL components can change the
-applicable license. Exclude nonredistributable builds. Before shipping,
-record configure flags, enabled libraries and linkage for each target.
-Review license texts, attribution, corresponding source including changes,
-and how recipients can replace or relink the library. Exact obligations
-remain unknown until the build is defined.
+| Evaluation input | Observed license of FFmpeg | Scope and decision |
+| --- | --- | --- |
+| Bytedeco 7.1-1.5.11 windows-x86_64 | LGPL-3.0-or-later | Shared decoder reference only. Hold distribution. |
+| Bytedeco 7.1-1.5.11 android-arm64 | LGPL-3.0-or-later | Shared library inspection only. Hold distribution. |
+| Gyan 7.1 from imageio-ffmpeg 0.6.0 win_amd64 | GPL-3.0-or-later | Static test clip generator only. Exclude from packages. |
+
+All three inputs were used unmodified. Transitive terms remain unverified.
+The proposed shared LGPL-2.1-or-later profile requires a separate build,
+notices, corresponding source, replacement tests and approval for each target.
 
 ## Candidate dependency: OpenCV
 

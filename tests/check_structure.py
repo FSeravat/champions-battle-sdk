@@ -117,6 +117,10 @@ def check(root):
     check_topics(check_adr(onnx, "ADR 012"), "ONNX Runtime", (
         "Model and operators", "Measurements", "Ownership and failures",
     ))
+    ocr = guide.with_name("013-ocr-models.md")
+    check_topics(check_adr(ocr, "ADR 013"), "OCR models", (
+        "Synthetic corpus", "Measurements", "Ownership and failures",
+    ))
     ffmpeg = guide.with_name("009-ffmpeg.md")
     profile = check_topics(check_adr(ffmpeg, "ADR 009"), "FFmpeg", (
         "Decoder configuration", "Container and codec coverage", "Linking and distribution",

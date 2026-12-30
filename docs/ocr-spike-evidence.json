@@ -1,0 +1,583 @@
+{
+  "crops_sha256": "477e66297b95bc58e383c29c8db714ff822b6f91092e8982c979b250e6582175",
+  "labels": [
+    {
+      "id": "selection",
+      "expected": "Choose a move"
+    },
+    {
+      "id": "switch",
+      "expected": "Switch out?"
+    },
+    {
+      "id": "action",
+      "expected": "Nova used Dash!"
+    },
+    {
+      "id": "faint",
+      "expected": "Echo fainted!"
+    },
+    {
+      "id": "result",
+      "expected": "Victory"
+    },
+    {
+      "id": "preview",
+      "expected": "Team Preview"
+    },
+    {
+      "id": "health",
+      "expected": "HP 128/160"
+    },
+    {
+      "id": "level",
+      "expected": "Lv. 50"
+    },
+    {
+      "id": "repeats",
+      "expected": "PP 11/22"
+    },
+    {
+      "id": "timer",
+      "expected": "01:09"
+    },
+    {
+      "id": "status",
+      "expected": "Asleep"
+    },
+    {
+      "id": "move",
+      "expected": "Stone Wall"
+    },
+    {
+      "id": "jp-selection",
+      "expected": "わざを選ぶ"
+    },
+    {
+      "id": "jp-switch",
+      "expected": "交代"
+    },
+    {
+      "id": "jp-result",
+      "expected": "勝利"
+    },
+    {
+      "id": "mixed",
+      "expected": "残り HP 42"
+    },
+    {
+      "id": "selection-inverted",
+      "expected": "Choose a move"
+    },
+    {
+      "id": "selection-small",
+      "expected": "Choose a move"
+    },
+    {
+      "id": "selection-low-contrast",
+      "expected": "Choose a move"
+    },
+    {
+      "id": "blank",
+      "expected": ""
+    }
+  ],
+  "records": [
+    {
+      "model_sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+      "library_sha256": "579b636403983254346a5c1d80bd28f1519cd1e284cd204f8d4ff41f8d711559",
+      "summary": {
+        "exact": 11,
+        "labels": 19,
+        "edits": 16,
+        "characters": 172,
+        "blank_false_positive": false,
+        "p50_ns": 18944300,
+        "p95_ns": 22339200
+      },
+      "probe": {
+        "target": "windows-x64",
+        "runtime": "1.22.0",
+        "candidate": "v3",
+        "model_bytes": 10690752,
+        "init_ns": 321381000,
+        "first_ns": 23670200,
+        "warm": [
+          {
+            "ns": 20774400,
+            "raw": "Choose a move",
+            "confidence": 0.94976258
+          },
+          {
+            "ns": 18944300,
+            "raw": "Switch out？",
+            "confidence": 0.949386673
+          },
+          {
+            "ns": 20633800,
+            "raw": "Nova used Dash!",
+            "confidence": 0.94892838
+          },
+          {
+            "ns": 18734600,
+            "raw": "Echo fainted!",
+            "confidence": 0.966889936
+          },
+          {
+            "ns": 19746700,
+            "raw": "Victory",
+            "confidence": 0.906019483
+          },
+          {
+            "ns": 18367600,
+            "raw": "Team Preview",
+            "confidence": 0.885753984
+          },
+          {
+            "ns": 17433100,
+            "raw": "HP128/160",
+            "confidence": 0.957460066
+          },
+          {
+            "ns": 23592300,
+            "raw": "Lv.50",
+            "confidence": 0.983073378
+          },
+          {
+            "ns": 21905700,
+            "raw": "PP11/22",
+            "confidence": 0.93451333
+          },
+          {
+            "ns": 17399300,
+            "raw": "01:09",
+            "confidence": 0.726578891
+          },
+          {
+            "ns": 18860500,
+            "raw": "Asleep",
+            "confidence": 0.951242785
+          },
+          {
+            "ns": 17830600,
+            "raw": "Stone Wall",
+            "confidence": 0.935690784
+          },
+          {
+            "ns": 19475300,
+            "raw": "",
+            "confidence": null
+          },
+          {
+            "ns": 19007400,
+            "raw": "交代",
+            "confidence": 0.997845531
+          },
+          {
+            "ns": 20724800,
+            "raw": "膦利",
+            "confidence": 0.713516727
+          },
+          {
+            "ns": 20844900,
+            "raw": "残HP42",
+            "confidence": 0.912145829
+          },
+          {
+            "ns": 17496600,
+            "raw": "Choose a move",
+            "confidence": 0.951961598
+          },
+          {
+            "ns": 18563200,
+            "raw": "Chose move",
+            "confidence": 0.800757295
+          },
+          {
+            "ns": 22339200,
+            "raw": "Choose a move",
+            "confidence": 0.957731751
+          },
+          {
+            "ns": 17432000,
+            "raw": "",
+            "confidence": null
+          }
+        ],
+        "peak_bytes": 54767616
+      }
+    },
+    {
+      "model_sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+      "library_sha256": "579b636403983254346a5c1d80bd28f1519cd1e284cd204f8d4ff41f8d711559",
+      "summary": {
+        "exact": 10,
+        "labels": 19,
+        "edits": 17,
+        "characters": 172,
+        "blank_false_positive": false,
+        "p50_ns": 26641800,
+        "p95_ns": 34245500
+      },
+      "probe": {
+        "target": "windows-x64",
+        "runtime": "1.22.0",
+        "candidate": "v4",
+        "model_bytes": 10857958,
+        "init_ns": 351495600,
+        "first_ns": 27844500,
+        "warm": [
+          {
+            "ns": 26028900,
+            "raw": "Choose a move .",
+            "confidence": 0.939068123
+          },
+          {
+            "ns": 31303200,
+            "raw": "Switch out?",
+            "confidence": 0.944040212
+          },
+          {
+            "ns": 23081100,
+            "raw": "Nova used Dash!",
+            "confidence": 0.991225274
+          },
+          {
+            "ns": 26118100,
+            "raw": "Echo fainted ",
+            "confidence": 0.915377323
+          },
+          {
+            "ns": 35222700,
+            "raw": "Victory",
+            "confidence": 0.955791771
+          },
+          {
+            "ns": 22770700,
+            "raw": "Team Preview ",
+            "confidence": 0.957792493
+          },
+          {
+            "ns": 34245500,
+            "raw": "HP 128/160",
+            "confidence": 0.988783121
+          },
+          {
+            "ns": 28829600,
+            "raw": "Lv.50",
+            "confidence": 0.983278179
+          },
+          {
+            "ns": 27695800,
+            "raw": "PP 11/22",
+            "confidence": 0.920035619
+          },
+          {
+            "ns": 25103400,
+            "raw": "01:09",
+            "confidence": 0.939427137
+          },
+          {
+            "ns": 27688800,
+            "raw": "Asleep",
+            "confidence": 0.968002051
+          },
+          {
+            "ns": 24571400,
+            "raw": "Stone Wall",
+            "confidence": 0.937057781
+          },
+          {
+            "ns": 24305700,
+            "raw": "",
+            "confidence": null
+          },
+          {
+            "ns": 31075400,
+            "raw": "交代",
+            "confidence": 0.988439381
+          },
+          {
+            "ns": 26894000,
+            "raw": "勝利",
+            "confidence": 0.990717173
+          },
+          {
+            "ns": 26641800,
+            "raw": "残HP 42",
+            "confidence": 0.953525742
+          },
+          {
+            "ns": 24513100,
+            "raw": "Choose a move .",
+            "confidence": 0.941150991
+          },
+          {
+            "ns": 28174900,
+            "raw": "Chose amove",
+            "confidence": 0.703393064
+          },
+          {
+            "ns": 24744300,
+            "raw": "Choose a move ",
+            "confidence": 0.95100921
+          },
+          {
+            "ns": 33654700,
+            "raw": "",
+            "confidence": null
+          }
+        ],
+        "peak_bytes": 49786880
+      }
+    },
+    {
+      "model_sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+      "library_sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+      "summary": {
+        "exact": 11,
+        "labels": 19,
+        "edits": 16,
+        "characters": 172,
+        "blank_false_positive": false,
+        "p50_ns": 86869837104,
+        "p95_ns": 93825731904
+      },
+      "probe": {
+        "target": "android-arm64",
+        "runtime": "1.22.0",
+        "candidate": "v3",
+        "model_bytes": 10690752,
+        "init_ns": 10192898496,
+        "first_ns": 91466598704,
+        "warm": [
+          {
+            "ns": 100199205200,
+            "raw": "Choose a move",
+            "confidence": 0.94976272
+          },
+          {
+            "ns": 93825731904,
+            "raw": "Switch out？",
+            "confidence": 0.94938729
+          },
+          {
+            "ns": 92639919904,
+            "raw": "Nova used Dash!",
+            "confidence": 0.948928662
+          },
+          {
+            "ns": 91087110608,
+            "raw": "Echo fainted!",
+            "confidence": 0.966890706
+          },
+          {
+            "ns": 83280236992,
+            "raw": "Victory",
+            "confidence": 0.906020258
+          },
+          {
+            "ns": 86722232288,
+            "raw": "Team Preview",
+            "confidence": 0.885754265
+          },
+          {
+            "ns": 85299466912,
+            "raw": "HP128/160",
+            "confidence": 0.957462185
+          },
+          {
+            "ns": 87482570704,
+            "raw": "Lv.50",
+            "confidence": 0.983075643
+          },
+          {
+            "ns": 85977307312,
+            "raw": "PP11/22",
+            "confidence": 0.934515187
+          },
+          {
+            "ns": 86462488912,
+            "raw": "01:09",
+            "confidence": 0.726580608
+          },
+          {
+            "ns": 89908101008,
+            "raw": "Asleep",
+            "confidence": 0.951244384
+          },
+          {
+            "ns": 86869837104,
+            "raw": "Stone Wall",
+            "confidence": 0.935691226
+          },
+          {
+            "ns": 83252582496,
+            "raw": "",
+            "confidence": null
+          },
+          {
+            "ns": 89483433488,
+            "raw": "交代",
+            "confidence": 0.997846365
+          },
+          {
+            "ns": 85383977904,
+            "raw": "膦利",
+            "confidence": 0.713517845
+          },
+          {
+            "ns": 89336116000,
+            "raw": "残HP42",
+            "confidence": 0.912147951
+          },
+          {
+            "ns": 87827985904,
+            "raw": "Choose a move",
+            "confidence": 0.951961733
+          },
+          {
+            "ns": 83140633504,
+            "raw": "Chose move",
+            "confidence": 0.800759029
+          },
+          {
+            "ns": 88673368304,
+            "raw": "Choose a move",
+            "confidence": 0.957731882
+          },
+          {
+            "ns": 78054491104,
+            "raw": "",
+            "confidence": null
+          }
+        ],
+        "peak_bytes": 48906240
+      }
+    },
+    {
+      "model_sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+      "library_sha256": "999ecfdb5b5a13e4097487773b6d71ce8a075408a237daab072e8f5e817bd78e",
+      "summary": {
+        "exact": 10,
+        "labels": 19,
+        "edits": 17,
+        "characters": 172,
+        "blank_false_positive": false,
+        "p50_ns": 91728631104,
+        "p95_ns": 96327805792
+      },
+      "probe": {
+        "target": "android-arm64",
+        "runtime": "1.22.0",
+        "candidate": "v4",
+        "model_bytes": 10857958,
+        "init_ns": 10070743200,
+        "first_ns": 95295568400,
+        "warm": [
+          {
+            "ns": 96327805792,
+            "raw": "Choose a move .",
+            "confidence": 0.939069323
+          },
+          {
+            "ns": 99978638800,
+            "raw": "Switch out?",
+            "confidence": 0.944040645
+          },
+          {
+            "ns": 93964650800,
+            "raw": "Nova used Dash!",
+            "confidence": 0.991225831
+          },
+          {
+            "ns": 93346733392,
+            "raw": "Echo fainted ",
+            "confidence": 0.915378504
+          },
+          {
+            "ns": 91507455696,
+            "raw": "Victory",
+            "confidence": 0.955794803
+          },
+          {
+            "ns": 93314477296,
+            "raw": "Team Preview ",
+            "confidence": 0.957794226
+          },
+          {
+            "ns": 95301387696,
+            "raw": "HP 128/160",
+            "confidence": 0.988784617
+          },
+          {
+            "ns": 90206476704,
+            "raw": "Lv.50",
+            "confidence": 0.983282924
+          },
+          {
+            "ns": 91999032208,
+            "raw": "PP 11/22",
+            "confidence": 0.920038
+          },
+          {
+            "ns": 91241342704,
+            "raw": "01:09",
+            "confidence": 0.939432323
+          },
+          {
+            "ns": 91414962608,
+            "raw": "Asleep",
+            "confidence": 0.968003631
+          },
+          {
+            "ns": 90973007200,
+            "raw": "Stone Wall",
+            "confidence": 0.937059027
+          },
+          {
+            "ns": 92105984992,
+            "raw": "",
+            "confidence": null
+          },
+          {
+            "ns": 91559880800,
+            "raw": "交代",
+            "confidence": 0.988441408
+          },
+          {
+            "ns": 88662227904,
+            "raw": "勝利",
+            "confidence": 0.990718216
+          },
+          {
+            "ns": 93198378000,
+            "raw": "残HP 42",
+            "confidence": 0.953527888
+          },
+          {
+            "ns": 91728631104,
+            "raw": "Choose a move .",
+            "confidence": 0.941152247
+          },
+          {
+            "ns": 88834943104,
+            "raw": "Chose amove",
+            "confidence": 0.703396477
+          },
+          {
+            "ns": 92466906208,
+            "raw": "Choose a move ",
+            "confidence": 0.951010351
+          },
+          {
+            "ns": 84324243792,
+            "raw": "",
+            "confidence": null
+          }
+        ],
+        "peak_bytes": 44691456
+      }
+    }
+  ]
+}

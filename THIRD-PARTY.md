@@ -76,6 +76,29 @@ for synthetic inputs and weights. NumPy wheel terms and bundled notices
 remain unverified. No redistribution is approved.
 No training data, third-party model, generated header, tool or runtime ships.
 
+## Candidate OCR models
+
+[ADR 013](docs/013-ocr-models.md) evaluates two unmodified recognition
+graphs with embedded character dictionaries from SWHL/RapidOCR revision
+`1cfba2e90fc938db55889873735088de210cc173` on both CPU targets.
+
+| Local evaluation input | License evidence | Scope |
+| --- | --- | --- |
+| [ch_PP-OCRv3_rec_infer.onnx](https://huggingface.co/SWHL/RapidOCR/blob/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv3/ch_PP-OCRv3_rec_infer.onnx) | Repository tag Apache-2.0 | Unapproved |
+| [ch_PP-OCRv4_rec_infer.onnx](https://huggingface.co/SWHL/RapidOCR/blob/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx) | Repository tag Apache-2.0 | Unapproved |
+
+See the [measured digests](docs/ocr-spike-evidence.json). Weight, dictionary,
+conversion and training-data provenance and terms remain unverified. Hold
+redistribution pending separate review, including upstream notices and
+license copies. The previous ONNX Runtime restrictions still apply.
+
+The local generator uses unmodified [Pillow 12.2.0](https://pypi.org/project/pillow/12.2.0/)
+(wheel metadata reports MIT-CMU) and installed Windows fonts Arial Bold
+and Yu Gothic Bold (digests in ADR 013).
+Font redistribution rights and renderer dependency notices remain unreviewed.
+Only original synthetic strings, code and measurements are tracked. No fonts,
+rendered pixels, model files or libraries are distributed.
+
 ## Updating and verifying the inventory
 
 1. Run `git ls-files` and compare the table with tracked files, manifests,

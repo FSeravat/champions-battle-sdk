@@ -295,6 +295,13 @@ class StructureTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
 
+    def test_ocr_spike_adr(self):
+        path = self.root / "docs/013-ocr-models.md"
+        original = path.read_text(encoding="utf8")
+        path.write_text(original.replace("### Measurements", "### Results"), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "OCR models topic: Measurements"):
+            check(self.root)
+
     def test_opencv_spike_adr(self):
         path = self.root / "docs/008-opencv-spike.md"
         original = path.read_text(encoding="utf8")

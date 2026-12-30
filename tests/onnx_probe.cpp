@@ -1,5 +1,5 @@
 #include "fixture.hpp"
-#include <onnxruntime_cxx_api.h>
+#include "ort_probe.hpp"
 
 #include <algorithm>
 #include <array>
@@ -11,56 +11,10 @@
 #include <stdexcept>
 #include <vector>
 
-#if defined(_WIN64) && defined(_M_X64)
-#include <windows.h>
-
-#include <psapi.h>
-#elif defined(__ANDROID__) && defined(__aarch64__)
-#include <sys/resource.h>
-#else
-#error "This probe requires Windows x64 or Android ARM64"
-#endif
-
 namespace {
-using Clock = std::chrono::steady_clock;
+using namespace probe;
 using Pixels = std::array<float, std::size_t{32} * 128>;
 using Shape = std::array<int64_t, 4>;
-
-#ifdef _WIN64
-constexpr auto target = "windows-x64";
-uint64_t peak_bytes() {
-    PROCESS_MEMORY_COUNTERS counters{};
-    if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
-        throw std::runtime_error("working set unavailable");
-    }
-    return counters.PeakWorkingSetSize;
-}
-#else
-constexpr auto target = "android-arm64";
-uint64_t peak_bytes() {
-    rusage usage{};
-    if (getrusage(RUSAGE_SELF, &usage) != 0 || usage.ru_maxrss <= 0) {
-        throw std::runtime_error("peak RSS unavailable");
-    }
-    return static_cast<uint64_t>(usage.ru_maxrss) * 1024;
-}
-#endif
-
-int64_t elapsed(Clock::time_point start) {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
-}
-
-template <typename Action> void expect_error(Action action, OrtErrorCode code, const char *test) {
-    try {
-        action();
-    } catch (const Ort::Exception &error) {
-        if (error.GetOrtErrorCode() == code) {
-            return;
-        }
-        throw;
-    }
-    throw std::runtime_error(test);
-}
 
 void measure() {
     if (Ort::GetVersionString() != "1.22.0") {

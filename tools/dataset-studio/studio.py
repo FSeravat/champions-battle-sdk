@@ -67,7 +67,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("setup", help="Create an offline environment").add_argument(
         "destination", type=Path)
-    commands.add_parser("launch", help="Start the headless scaffold")
+    commands.add_parser("launch", help="Open the Windows desktop").add_argument(
+        "--smoke", action="store_true", help="Initialize a hidden window and exit")
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
@@ -118,6 +119,13 @@ def main():
     if args.command == "test":
         suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
         return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1
+
+    if args.command == "launch":
+        try:
+            from dataset_studio.desktop.window import launch
+            return launch(args.smoke)
+        except OSError:
+            parser.error("Cannot open Dataset Studio. Check the Windows desktop session and retry.")
 
     from dataset_studio import cli
     return cli.main(args)

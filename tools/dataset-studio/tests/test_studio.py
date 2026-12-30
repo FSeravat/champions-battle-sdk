@@ -18,6 +18,8 @@ import runpy, sys
 def deny(event, args):
     if event.startswith("socket.") or event in ("subprocess.Popen", "os.system"):
         raise AssertionError(event)
+    if event == "import" and "project" in sys.argv and args[0].startswith("dataset_studio.desktop"):
+        raise AssertionError("Desktop imported by a project command")
 sys.addaudithook(deny)
 sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name="__main__")
@@ -49,7 +51,7 @@ class StudioSmoke(unittest.TestCase):
     def test_offline_setup_and_launch(self):
         self.command(self.base, "setup", self.env)
         self.assertEqual(list((self.env / "Lib/site-packages").iterdir()), [])
-        self.assertIn("headless", self.command(self.python, "launch"))
+        self.assertIn("desktop ready (offline)", self.command(self.python, "launch", "--smoke"))
         self.assertFalse(list(self.checkout.rglob("__pycache__")))
 
     def test_project_commands_offline(self):

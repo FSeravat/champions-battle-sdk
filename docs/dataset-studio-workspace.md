@@ -61,7 +61,49 @@ starts automatically. Before replay, recheck authorization, media digest
 and decoder configuration against the checkpoint. Resume only after those
 checks and deduplicate by source, stream and presentation index.
 
+## Desktop session
+
+After setup, run `& $dev -I -B $studio launch` in a Windows desktop session.
+For a hidden startup check that exits automatically, add `--smoke`.
+Use Tab and Shift+Tab to move between controls and Space to activate
+buttons. Alt+P, Alt+R, Alt+J and Alt+S select the four pages.
+
+In **Projects**, paste the absolute path of an existing private folder.
+Enter a name and select **Create**, or select **Open** for a saved project.
+To make a copy, replace the path with another existing folder and select
+**Duplicate**. Check the active name, path and revision above the form.
+Save applies to that active project even if the destination field changes.
+Wait for the status line to report completion before closing. On a
+conflict, note your pending IDs, reset the fields and reopen the project
+to inspect the committed revision before making another edit.
+
+| Page | Session controls |
+| --- | --- |
+| Projects | Create a named project, open a project or duplicate the active project into a different existing folder. Only a successful operation switches the active project. |
+| Progress | Set a frame ID and optional sample ID, save a new revision or reset to the last saved position. Save or reset pending edits before switching projects or closing. |
+| Jobs | Inspect job IDs, states and source IDs. Navigation stays available during local work. A failed operation preserves the project, pending progress and current page. |
+| Storage | Set a default local folder for relative project paths. |
+
+Under [ADR 014](014-dataset-studio.md) and [ADR 015](015-studio-packaging.md),
+the [Win32 view](../tools/dataset-studio/dataset_studio/desktop/window.py)
+owns controls and keyboard focus. A message timer calls
+[`Session.poll()`](../tools/dataset-studio/dataset_studio/desktop/session.py)
+on the event thread to collect results from a single worker. The worker
+uses the same workspace service and local adapter as the CLI. Neither
+the service nor the CLI imports desktop code.
+
 ## Storage and relocation
+
+The desktop session can save a default project folder under **Storage**.
+Choose an existing local directory outside the checkout. A relative
+project folder such as `Review` then selects an existing directory below
+that default. Absolute paths still work. Changing the default leaves the
+active project and all source files in place. It never grants media access.
+
+The private `studio-folder.txt` file in the provisioned Studio environment
+holds only the default folder path. Keep that environment private. A fresh
+environment starts without a default. If the folder becomes unavailable,
+choose another one in Storage. Projects do not reopen automatically.
 
 Move the closed project directory as a unit. Select the new path on open.
 The media root is supplied explicitly each time availability is checked.

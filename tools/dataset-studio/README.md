@@ -1,11 +1,13 @@
 # Dataset Studio development
 
-Studio is an independent, offline development tool. Use the headless
+Studio is an independent, offline development tool. Use the
+[Windows desktop](../../docs/dataset-studio-workspace.md#desktop-session)
+to manage local projects and resume progress. Use the headless
 [project commands](../../docs/dataset-studio-workspace.md) to create, open,
 save progress, duplicate and migrate local workspaces. Use the
 [video commands](../../docs/dataset-studio-video.md) to inspect headers,
 register local videos and update their locations after a move.
-There is no frame decoder, GUI or installer yet.
+There is no frame decoder or installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.
 
@@ -27,19 +29,24 @@ $studio = 'tools\dataset-studio\studio.py'
 $environment = Join-Path $env:LOCALAPPDATA 'DatasetStudio\dev'
 & $python -I -B $studio setup $environment
 $dev = Join-Path $environment 'Scripts\python.exe'
+& $dev -I -B $studio launch --smoke
 & $dev -I -B $studio launch
 & $dev -I -B $studio test
 ```
 
-Expect `Dataset Studio development scaffold ready (headless).` and a
-passing `unittest` summary. Check `$LASTEXITCODE` after each command.
+Use a Windows desktop session. The smoke command creates a hidden native
+window, pumps messages until the storage settings load, then prints
+`Dataset Studio desktop ready (offline).` and exits. Normal launch opens
+**Projects**. Close the window before running the tests. Expect a passing
+`unittest` summary. Check `$LASTEXITCODE` after each command.
 Reuse the last two commands for daily development. `-I` isolates Python
 from user packages, Python environment variables and the working directory.
 `-B` keeps bytecode out of the tree. The test command discovers only
 `tools/dataset-studio/tests/`. It exercises a fresh setup and launch with
 Python socket and process creation blocked, checks failures and verifies
-ignore rules in a temporary Git repository. It also tests project storage
-and recovery. The isolated run reports one skipped contract probe module.
+ignore rules in a temporary Git repository. Hidden Win32 controls exercise
+project operations, focus, settings, restart and worker failure during
+navigation. The isolated run reports one skipped contract probe module.
 Run the [contract checks](../../docs/dataset-studio-format.md#reproduce-the-examples)
 separately in the evaluation environment.
 

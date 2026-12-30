@@ -1,1 +1,1 @@
-"""Desktop entry point and view state. GUI implementation is deferred."""
+"""Desktop entry point and view state. Imported only for desktop sessions."""

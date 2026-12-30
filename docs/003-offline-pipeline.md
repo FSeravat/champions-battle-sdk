@@ -43,9 +43,10 @@ image operations in vision, as recorded by the proposed
 against smaller task-specific implementations. The proposed
 [ONNX Runtime spike](009-onnx-runtime.md) evaluates local neural inference
 for a possible private OCR adapter. Compare accuracy, latency,
-peak memory and package size on the same authorized inputs. Compare FFmpeg
-with platform decoders for timestamp consistency and format coverage in
-Batch alone. Live must build without FFmpeg. Today `CHAMPIONS_BUILD_BATCH`
+peak memory and package size on the same authorized inputs. Compare
+[FFmpeg](009-ffmpeg.md) with platform decoders for timestamp consistency
+and format coverage in Batch alone. Live must build without FFmpeg.
+Today `CHAMPIONS_BUILD_BATCH`
 defaults to OFF and ON adds only a scaffold, with no decoder dependency.
 
 ## Evidence

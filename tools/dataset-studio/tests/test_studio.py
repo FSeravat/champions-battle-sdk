@@ -18,6 +18,8 @@ import runpy, sys
 def deny(event, args):
     if event.startswith("socket.") or event in ("subprocess.Popen", "os.system"):
         raise AssertionError(event)
+    if event == "import" and "project" in sys.argv and args[0].startswith("dataset_studio.desktop"):
+        raise AssertionError("Desktop imported by a project command")
 sys.addaudithook(deny)
 sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name="__main__")

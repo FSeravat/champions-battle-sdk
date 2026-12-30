@@ -63,6 +63,17 @@ checks and deduplicate by source, stream and presentation index.
 
 ## Storage and relocation
 
+The desktop session can save a default project folder under **Storage**.
+Choose an existing local directory outside the checkout. A relative
+project folder such as `Review` then selects an existing directory below
+that default. Absolute paths still work. Changing the default leaves the
+active project and all source files in place. It never grants media access.
+
+The private `studio-folder.txt` file in the provisioned Studio environment
+holds only the default folder path. Keep that environment private. A fresh
+environment starts without a default. If the folder becomes unavailable,
+choose another one in Storage. Projects do not reopen automatically.
+
 Move the closed project directory as a unit. Select the new path on open.
 The media root is supplied explicitly each time availability is checked.
 Moving that tree keeps relative paths intact. For individual moves, update

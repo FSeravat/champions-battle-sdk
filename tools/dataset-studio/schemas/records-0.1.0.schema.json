@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:records:0.1.0",
+  "title": "Draft Studio record definitions",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}(?![\\s\\S])"},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?![\\s\\S])"},
+    "revision": {"type": "integer", "minimum": 1},
+    "index": {"type": "integer", "minimum": 0},
+    "split": {"enum": ["development", "validation", "holdout", "training"]},
+    "date": {"type": "string", "format": "date"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "sha256", "origin", "created", "revision", "transformations", "authorization"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "origin": {"enum": ["synthetic", "recording"]},
+        "created": {"$ref": "#/$defs/date"},
+        "revision": {"$ref": "#/$defs/revision"},
+        "transformations": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decision_id", "status", "scope", "expires"],
+          "properties": {
+            "decision_id": {"$ref": "#/$defs/id"},
+            "status": {"enum": ["unknown", "granted", "disputed", "revoked", "denied"]},
+            "scope": {
+              "type": "array", "uniqueItems": true,
+              "items": {"enum": ["capture", "retain", "annotate", "export", "evaluate", "redistribute"]}
+            },
+            "expires": {"anyOf": [{"$ref": "#/$defs/date"}, {"enum": ["never", "unknown"]}]}
+          }
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_id", "source_id", "sequence_id", "stream", "index", "time_ms", "width", "height", "duplicate_group"],
+      "properties": {
+        "frame_id": {"$ref": "#/$defs/id"},
+        "source_id": {"$ref": "#/$defs/id"},
+        "sequence_id": {"$ref": "#/$defs/id"},
+        "stream": {"$ref": "#/$defs/index"},
+        "index": {"$ref": "#/$defs/index"},
+        "time_ms": {"$ref": "#/$defs/index"},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "duplicate_group": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+      }
+    }
+  }
+}

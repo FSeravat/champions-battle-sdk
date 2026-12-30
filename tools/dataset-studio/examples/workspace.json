@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.1.0",
+  "project_id": "example-project",
+  "revision": 7,
+  "sources": [
+    {
+      "source_id": "source-a",
+      "sha256": "8a851ff82ee7048ad09ec3847f1ddf44944104d2cbd17ef4e3db22c6785a0d45",
+      "origin": "synthetic",
+      "created": "2026-12-29",
+      "revision": 1,
+      "transformations": ["crop"],
+      "authorization": {
+        "decision_id": "permission-a",
+        "status": "granted",
+        "scope": ["capture", "retain", "annotate", "export", "evaluate"],
+        "expires": "never"
+      }
+    }
+  ],
+  "frames": [
+    {
+      "frame_id": "frame-a", "source_id": "source-a", "sequence_id": "sequence-a",
+      "stream": 0, "index": 0, "time_ms": 0, "width": 4, "height": 2, "duplicate_group": null
+    }
+  ],
+  "annotations": [
+    {
+      "schema_version": "0.1.0", "sample_id": "label-a", "revision": 3, "frame_id": "frame-a",
+      "box": [0, 0, 4, 2], "category_id": "message", "language": "mul", "layout_id": "wide",
+      "review": "verified", "reason": null, "type": "ocr", "type_version": "0.1.0",
+      "payload": {"text": "  \"はい\", e\u0301 ≠ é\n次 🎲 "}
+    },
+    {
+      "schema_version": "0.1.0", "sample_id": "label-b", "revision": 1, "frame_id": "frame-a",
+      "box": [3, 1, 4, 2], "category_id": "message", "language": "unknown", "layout_id": "wide",
+      "review": "verified", "reason": null, "type": "ocr", "type_version": "0.1.0",
+      "payload": {"text": ""}
+    },
+    {
+      "schema_version": "0.1.0", "sample_id": "label-c", "revision": 2, "frame_id": "frame-a",
+      "box": [0, 1, 2, 2], "category_id": "unknown", "language": "unknown", "layout_id": "wide",
+      "review": "excluded", "reason": "unreadable", "type": "ocr", "type_version": "0.1.0",
+      "payload": {"text": null}
+    },
+    {
+      "schema_version": "0.1.0", "sample_id": "label-d", "revision": 1, "frame_id": "frame-a",
+      "box": [1, 0, 3, 1], "category_id": "unknown", "language": "unknown", "layout_id": "wide",
+      "review": "pending", "reason": "uncertain", "type": "future", "type_version": "1.0.0",
+      "payload": {"values": [0, null, "未定"]}
+    }
+  ]
+}

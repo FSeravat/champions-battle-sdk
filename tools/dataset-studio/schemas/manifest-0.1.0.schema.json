@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:manifest:0.1.0",
+  "title": "Draft immutable OCR dataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version", "sample_version", "dataset_id", "revision", "snapshot_revision",
+    "distribution", "sources", "frames", "splitting", "checksums", "validation", "statistics"
+  ],
+  "properties": {
+    "manifest_version": {"const": "0.1.0"},
+    "sample_version": {"const": "0.1.0"},
+    "dataset_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "revision": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/revision"},
+    "snapshot_revision": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/revision"},
+    "distribution": {"enum": ["local", "redistributable"]},
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "$ref": "urn:dataset-studio:records:0.1.0#/$defs/source",
+        "properties": {
+          "authorization": {
+            "properties": {
+              "status": {"const": "granted"},
+              "expires": {"not": {"const": "unknown"}},
+              "scope": {
+                "allOf": [
+                  {"contains": {"const": "capture"}},
+                  {"contains": {"const": "retain"}},
+                  {"contains": {"const": "annotate"}},
+                  {"contains": {"const": "export"}},
+                  {"contains": {"const": "evaluate"}}
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "frames": {
+      "type": "array", "minItems": 1,
+      "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/frame"}
+    },
+    "splitting": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule", "version", "seed", "splits"],
+      "properties": {
+        "rule": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+        "version": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/version"},
+        "seed": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/index"},
+        "splits": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/split"}
+        }
+      }
+    },
+    "checksums": {
+      "type": "object", "additionalProperties": false,
+      "required": ["samples.jsonl", "samples.csv", "README.md"],
+      "properties": {
+        "samples.jsonl": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/sha256"},
+        "samples.csv": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/sha256"},
+        "README.md": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/sha256"}
+      }
+    },
+    "validation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["snapshot_revision", "policy", "version", "checked_on", "errors", "warnings"],
+      "properties": {
+        "snapshot_revision": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/revision"},
+        "policy": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+        "version": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/version"},
+        "checked_on": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/date"},
+        "errors": {"const": 0},
+        "warnings": {"type": "array", "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"}}
+      }
+    },
+    "statistics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["samples", "by_split"],
+      "properties": {
+        "samples": {"type": "integer", "minimum": 1},
+        "by_split": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/split"},
+          "additionalProperties": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  },
+  "if": {"properties": {"distribution": {"const": "redistributable"}}},
+  "then": {
+    "properties": {
+      "sources": {
+        "items": {
+          "properties": {
+            "authorization": {"properties": {"scope": {"contains": {"const": "redistribute"}}}}
+          }
+        }
+      }
+    }
+  }
+}

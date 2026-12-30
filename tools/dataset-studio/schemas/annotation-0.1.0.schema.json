@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:annotation:0.1.0",
+  "title": "Draft region annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "sample_id", "revision", "frame_id", "box", "category_id",
+    "language", "layout_id", "review", "reason", "type", "type_version", "payload"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "sample_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "revision": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/revision"},
+    "frame_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "box": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/index"}
+    },
+    "category_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "language": {"type": "string", "pattern": "^(unknown|[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?)(?![\\s\\S])"},
+    "layout_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "review": {"enum": ["pending", "verified", "excluded"]},
+    "reason": {"anyOf": [{"type": "null"}, {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"}]},
+    "type": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "type_version": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/version"},
+    "payload": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"review": {"const": "excluded"}}},
+      "then": {"properties": {"reason": {"type": "string"}}}
+    },
+    {
+      "if": {"properties": {"review": {"const": "verified"}}},
+      "then": {"properties": {"reason": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "ocr"}, "type_version": {"const": "0.1.0"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object", "additionalProperties": false, "required": ["text"],
+            "properties": {"text": {"type": ["string", "null"]}}
+          }
+        },
+        "if": {"properties": {"payload": {"properties": {"text": {"type": "null"}}}}},
+        "then": {"properties": {"reason": {"type": "string"}}}
+      }
+    }
+  ]
+}

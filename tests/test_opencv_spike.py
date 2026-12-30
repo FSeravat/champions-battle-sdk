@@ -126,6 +126,28 @@ class OpenCVSpikeTests(unittest.TestCase):
             write_install(root, extra={"lib/opencv_world4110.dll": b"MZrest"})
             self.assertIn("forbidden-module", analyze_install(root)["failures"])
 
+    def test_msvc_libraries_and_missing_imgproc(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_install(root)
+            lib = root / "lib"
+            (lib / "libopencv_imgproc.a").unlink()
+            self.assertIn("missing-imgproc", analyze_install(root)["failures"])
+            (lib / "libopencv_core.a").rename(lib / "opencv_core4110.lib")
+            (lib / "opencv_imgproc4110.lib").write_bytes(b"imgproc")
+            self.assertTrue(analyze_install(root)["ok"])
+            (lib / "opencv_imgproc4110.dll").write_bytes(b"")
+            self.assertIn("zero-byte", analyze_install(root)["failures"])
+            (lib / "opencv_imgproc4110.dll").write_bytes(b"MZruntime")
+            self.assertEqual(analyze_install(root)["libraries"], {"core": 4, "imgproc": 9})
+
+    def test_missing_abi_or_module_evidence_blocks_adoption(self):
+        for key in ("public_headers", "forbidden_modules", "licenses"):
+            with self.subTest(key=key):
+                evidence = clean_evidence()
+                del evidence["measurements"][0][key]
+                self.assertEqual(decide(evidence), "no-go")
+
     def test_decide_accepts_only_complete_release_evidence(self):
         self.assertEqual(decide(clean_evidence()), "go")
         blocked = {
@@ -142,6 +164,8 @@ class OpenCVSpikeTests(unittest.TestCase):
                                         forbidden_modules=["world"]),
             "gpl": self._override("windows-x64", "shared",
                                   licenses=["Apache-2.0", "GPL"]),
+            "invalid license list": self._override("windows-x64", "shared",
+                                                   licenses=["Apache-2.0", {}]),
             "no apache": self._override("windows-x64", "static", licenses=["BSD-3-Clause"]),
             "notice": self._override("android-arm64", "static",
                                      apache_notice_installed=False),

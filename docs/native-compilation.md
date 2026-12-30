@@ -37,6 +37,14 @@ partial records when a later step fails. A record alone does not mean the build
 passed: review the job conclusion and logs at the same revision. Missing records
 fail artifact collection. Artifact retention follows repository defaults.
 
+The Windows, Android, quality and structure jobs also copy check output and
+errors to `checks.log` in the runner's temporary directory. On failure, look
+for the job's `*-diagnostics-<sha>` artifact. This includes console output
+from disposable builds even after their directories are removed. Bash jobs
+use the explicit Bash shell for pipeline failure propagation. PowerShell
+preserves the native command's exit code through Tee-Object. If checkout or
+tool setup fails before logging starts, use the Actions step log.
+
 Both required native jobs must pass for the same revision. Exact observed
 compiler/NDK versions belong to those artifacts, rather than a manually copied
 version that could drift from the runner. Runtime tests, release packages and

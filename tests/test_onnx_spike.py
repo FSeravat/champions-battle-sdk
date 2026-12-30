@@ -15,7 +15,7 @@ class OnnxSpikeTests(unittest.TestCase):
         self.run_data = self.records[0]["probe"]
 
     def test_published_measurements(self):
-        report = (DOCS / "009-onnx-runtime.md").read_text(encoding="utf8")
+        report = (DOCS / "012-onnx-runtime.md").read_text(encoding="utf8")
         self.assertEqual(len(self.records), len(PACKAGES))
         for target, record in zip(PACKAGES, self.records):
             run = record["probe"]

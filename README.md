@@ -8,8 +8,9 @@ whether they process it live or replay a recording.
 
 ## Current status
 
-This repository contains architecture decisions, module boundaries, and
-native build scaffolding. There is no runnable SDK, extraction API, or release package yet.
+This repository contains architecture decisions, native build scaffolding
+and an internal [frame descriptor](docs/010-frame.md) for Live and Batch.
+There is no runnable SDK, extraction API, or release package yet.
 OpenCV is not an SDK dependency. The proposed [OpenCV spike](docs/008-opencv-spike.md)
 is a no-go for adoption until the recorded Windows MSVC and Android runtime evidence exists.
 The [ONNX Runtime spike](docs/009-onnx-runtime.md) measures a synthetic model
@@ -109,8 +110,9 @@ or installs GoogleTest. Leave tests off for Android cross-builds.
 
 CTest discovers the cases at test time. Each runs in its own process with
 a ten-second timeout and needs no devices, media or network. The cases
-check that Live exists and the public Batch flag matches the compiled
-targets. Use `-R BatchMatchesTarget` to select just the Batch check.
+check that Live exists, the public Batch flag matches the compiled
+targets and the core frame view preserves borrowed metadata. Use
+`-R BatchMatchesTarget` for the Batch check or `-R '^Frame\.'` for frame cases.
 An empty selection or failed assertion returns a nonzero exit status
 with the run command above.
 

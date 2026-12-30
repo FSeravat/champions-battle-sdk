@@ -124,6 +124,9 @@ def check(root):
     if not flags or flags.group(1).split() != expected_flags:
         raise ValueError("Unexpected FFmpeg evaluation configuration")
 
+    frame = guide.with_name("010-frame.md")
+    check_adr(frame, "ADR 010")
+
     platforms = root / "PLATFORMS.md"
     matrix = "Decision (M01-004)"
     assessment = "Feasibility assessment (M01-022)"
@@ -159,7 +162,7 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, opencv, onnx, ffmpeg, root / "THIRD-PARTY.md", platforms, contributing,
+                 memory, opencv, onnx, ffmpeg, frame, root / "THIRD-PARTY.md", platforms, contributing,
                  root / "fixtures/README.md",
                  root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):

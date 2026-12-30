@@ -52,6 +52,7 @@ function(champions_module name)
 endfunction()
 
 champions_module(core)
+target_sources(champions-core PRIVATE modules/champions-core/src/frame.cpp)
 champions_module(domain core)
 champions_module(vision core)
 champions_module(layouts core vision)

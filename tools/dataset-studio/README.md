@@ -1,8 +1,9 @@
 # Dataset Studio development
 
-Studio is an independent, offline development tool. The current headless
-scaffold checks its environment, prints a readiness message and exits.
-It does no media or dataset processing. There is no GUI or installer yet.
+Studio is an independent, offline development tool. Use the headless
+[project commands](../../docs/dataset-studio-workspace.md) to create, open,
+save progress, duplicate and migrate local workspaces. There is no media
+decoder, GUI or installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.
 
@@ -35,7 +36,10 @@ from user packages, Python environment variables and the working directory.
 `-B` keeps bytecode out of the tree. The test command discovers only
 `tools/dataset-studio/tests/`. It exercises a fresh setup and launch with
 Python socket and process creation blocked, checks failures and verifies
-ignore rules in a temporary Git repository.
+ignore rules in a temporary Git repository. It also tests project storage
+and recovery. The isolated run reports one skipped contract probe module.
+Run the [contract checks](../../docs/dataset-studio-format.md#reproduce-the-examples)
+separately in the evaluation environment.
 
 Setup creates a virtual environment without pip or system packages.
 Its local `studio-environment.json` records the exact Python build and

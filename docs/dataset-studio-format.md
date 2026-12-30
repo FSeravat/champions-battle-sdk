@@ -9,7 +9,8 @@ in [PR #47](https://github.com/FSeravat/champions-battle-sdk/pull/47) covers
 the schemas, package layout, compatibility and migration rules under
 [ADR 014](014-dataset-studio.md).
 
-The reader, storage engine and export service remain separate work.
+See [local projects](dataset-studio-workspace.md) for private storage and
+recovery. The benchmark reader and export service remain separate work.
 The synthetic packages below test interchange only. They provide no
 accuracy or permission evidence.
 
@@ -193,13 +194,15 @@ evaluation-only under [ADR 015](015-studio-packaging.md). From the repository
 root run the following in PowerShell.
 
 ```powershell
-python -B -m unittest discover -s tools/dataset-studio/tests -v
+Push-Location tools/dataset-studio
+python -B -m unittest discover -s tests -v
+Pop-Location
 python -B tools/dataset-studio/tests/example_packages.py (Join-Path $env:TEMP ([guid]::NewGuid()))
 ```
 
-The second command creates local and redistributable example directories
+The final command creates local and redistributable example directories
 under a fresh temporary path. The tests generate the same files in temporary
 storage, check schemas, [negative cases](../tools/dataset-studio/tests/invalid.json),
 table fidelity, hashes and selected cross-record invariants. Synthetic pixels
-stand in for crops. Production validation, media decoding, persistence,
+stand in for crops. Production validation, media decoding,
 rights verification and the standalone benchmark reader are separate work.

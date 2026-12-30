@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:sample:0.1.0",
+  "title": "Portable OCR row",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["annotation", "image", "sha256", "split"],
+  "properties": {
+    "annotation": {
+      "$ref": "urn:dataset-studio:annotation:0.1.0",
+      "properties": {
+        "type": {"const": "ocr"},
+        "type_version": {"const": "0.1.0"},
+        "review": {"const": "verified"},
+        "payload": {"properties": {"text": {"type": "string"}}}
+      }
+    },
+    "image": {"type": "string", "pattern": "^images/crop-[a-z][a-z0-9_-]{0,63}\\.png(?![\\s\\S])"},
+    "sha256": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/sha256"},
+    "split": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/split"}
+  }
+}

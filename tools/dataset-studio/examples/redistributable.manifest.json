@@ -1,0 +1,75 @@
+{
+  "manifest_version": "0.1.0",
+  "sample_version": "0.1.0",
+  "dataset_id": "synthetic-ocr",
+  "revision": 2,
+  "snapshot_revision": 8,
+  "distribution": "redistributable",
+  "sources": [
+    {
+      "source_id": "source-a",
+      "sha256": "8a851ff82ee7048ad09ec3847f1ddf44944104d2cbd17ef4e3db22c6785a0d45",
+      "origin": "synthetic",
+      "created": "2026-12-29",
+      "revision": 2,
+      "transformations": [
+        "crop"
+      ],
+      "authorization": {
+        "decision_id": "permission-b",
+        "status": "granted",
+        "scope": [
+          "capture",
+          "retain",
+          "annotate",
+          "export",
+          "evaluate",
+          "redistribute"
+        ],
+        "expires": "never"
+      }
+    }
+  ],
+  "frames": [
+    {
+      "frame_id": "frame-a",
+      "source_id": "source-a",
+      "sequence_id": "sequence-a",
+      "stream": 0,
+      "index": 0,
+      "time_ms": 0,
+      "width": 4,
+      "height": 2,
+      "duplicate_group": null
+    }
+  ],
+  "splitting": {
+    "rule": "grouped",
+    "version": "0.1.0",
+    "seed": 42,
+    "splits": [
+      "development"
+    ]
+  },
+  "checksums": {
+    "README.md": "73c1d4977310414bf7b5851d74ce104453067253e778e5f70fee9a58b4de1f5c",
+    "samples.jsonl": "6231c64698c314ecacd420dd0b6f0e4c21f0edbfa15814b7f9b13eb1af47697a",
+    "samples.csv": "0998e33db44e8fcb4cabb04f6c862fb073ada3252617328d5cb65e027055a9ea"
+  },
+  "validation": {
+    "snapshot_revision": 8,
+    "policy": "contract",
+    "version": "0.1.0",
+    "checked_on": "2026-12-30",
+    "errors": 0,
+    "warnings": [
+      "synthetic"
+    ]
+  },
+  "statistics": {
+    "samples": 2,
+    "by_split": {
+      "development": 2
+    }
+  }
+}

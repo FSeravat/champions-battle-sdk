@@ -1,0 +1,4 @@
+"schema_version","sample_id","revision","frame_id","left","top","right","bottom","category_id","language","layout_id","review","type","type_version","text","image","sha256","split"
+"0.1.0","label-a","3","frame-a","0","0","4","2","message","mul","wide","verified","ocr","0.1.0","  ""はい"", é ≠ é
+次 🎲 ","images/crop-label-a.png","c27c04d01e0cadd9b19423ee2a03adecf7005bb16ef7a59763295e9ce8b02b8a","development"
+"0.1.0","label-b","1","frame-a","3","1","4","2","message","unknown","wide","verified","ocr","0.1.0","","images/crop-label-b.png","0080ee46f2163f3cf6b6f996bd876fe36cb2aa09d783465440f03b6febf87283","development"

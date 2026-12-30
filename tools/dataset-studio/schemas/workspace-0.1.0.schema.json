@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:workspace:0.1.0",
+  "title": "Logical editing snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "revision", "sources", "frames", "annotations"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "project_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"},
+    "revision": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/revision"},
+    "sources": {"type": "array", "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/source"}},
+    "frames": {"type": "array", "items": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/frame"}},
+    "annotations": {"type": "array", "items": {"$ref": "urn:dataset-studio:annotation:0.1.0"}}
+  }
+}

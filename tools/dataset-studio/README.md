@@ -1,0 +1,96 @@
+# Dataset Studio development
+
+Studio is an independent, offline development tool. The current headless
+scaffold checks its environment, prints a readiness message and exits.
+It does no media or dataset processing. There is no GUI or installer yet.
+See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
+[ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.
+
+## Windows x64 quick start
+
+Use a clean checkout, Git for Windows, PowerShell and the repository's
+external **CPython 3.13 x64** with the standard library and `venv`. Use a
+trusted, separately verified local installation. Verify its publisher and
+installer digest against your approved source before setup. Studio does
+not distribute or select a Python installer. No admin rights, SDK build,
+package index, wheel cache, network connection or activation is needed.
+
+From the repository root, point `$python` at that base interpreter. Choose a
+**new** local directory outside the checkout. The example uses LocalAppData.
+
+```powershell
+$python = 'C:\Python313\python.exe'
+$studio = 'tools\dataset-studio\studio.py'
+$environment = Join-Path $env:LOCALAPPDATA 'DatasetStudio\dev'
+& $python -I -B $studio setup $environment
+$dev = Join-Path $environment 'Scripts\python.exe'
+& $dev -I -B $studio launch
+& $dev -I -B $studio test
+```
+
+Expect `Dataset Studio development scaffold ready (headless).` and a
+passing `unittest` summary. Check `$LASTEXITCODE` after each command.
+Reuse the last two commands for daily development. `-I` isolates Python
+from user packages, Python environment variables and the working directory.
+`-B` keeps bytecode out of the tree. The test command discovers only
+`tools/dataset-studio/tests/`. It exercises a fresh setup and launch with
+Python socket and process creation blocked, checks failures and verifies
+ignore rules in a temporary Git repository.
+
+Setup creates a virtual environment without pip or system packages.
+Its local `studio-environment.json` records the exact Python build and
+SHA-256 fingerprints of the base executable, runtime DLL, virtual
+environment configuration and lock. Launch and tests check for drift and
+require an empty site-packages directory. These checks assume trusted local
+files. They cannot establish the origin of the initial installation.
+
+If Python is missing or incompatible, supply the correct local executable.
+If setup is interrupted, the destination already exists, or a check fails
+after an update, verify the prerequisite and lock again, then repeat setup
+with a fresh directory. Setup never clears an existing directory. Retire
+the old environment after verifying the replacement. Keep data separate.
+
+## Dependency lock and refresh
+
+[dependencies.lock.json](dependencies.lock.json) locks runtime and
+development packages separately. Both sets are deliberately empty. The
+[feasibility probe](docs/feasibility.md) documents candidates only.
+Neither setup nor tests use its packages. A nonempty or malformed lock
+blocks provisioning. No installer or resolver runs.
+
+For a refresh, record feasibility and [license approval](../../LICENSE-REVIEW.md)
+for each exact Windows build and transitive artifact, including scope,
+reviewer, date and evidence in the [inventory](../../THIRD-PARTY.md).
+Compute SHA-256 with `Get-FileHash -Algorithm SHA256` on verified local
+artifacts. Review exact names, versions, filenames and hashes in the
+appropriate lock sections together with the required provisioner change.
+Require local-only, hash-checked installation with indexes disabled and
+tests for missing and mismatched artifacts. Recreate the environment and
+repeat offline and SDK checks. Never freeze an ambient environment or
+copy the probe inventory into the lock.
+
+## Local files and SDK isolation
+
+Keep workspaces, source media, assets, private evidence, caches, reports
+and exports in access-controlled storage outside Git. The tool's
+[ignore rules](.gitignore) are a fallback. Use synthetic inputs for tests.
+Inspect `git status --short --ignored tools/dataset-studio` and the staged
+diff before committing. Never force-add recordings or unauthorized data.
+
+Run the repository checks separately from the root with the base Python.
+
+```powershell
+& $python tests/check_structure.py
+& $python -B -m unittest discover -s tests
+```
+
+For SDK isolation follow [ADR 015's comparison](../../docs/015-studio-packaging.md#evidence).
+Use disposable copies of the same revision, first omitting this tool and
+then restoring it and provisioning externally. Keep the source and build
+paths and toolchain fixed across clean Release builds. Run
+`python -B tests/check_build.py -A x64` with MSVC and repeat with the
+[Android ARM64 toolchain settings](../../.github/workflows/native.yml).
+For each Batch setting compare the vcpkg manifest, CMake target dependencies
+and archive inputs, installed relative paths and sizes. Expect identical
+inputs and zero additional files or bytes. Studio has no SDK build or
+runtime dependency.

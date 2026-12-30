@@ -1,0 +1,98 @@
+"""Offline development entry point for Dataset Studio."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import sysconfig
+import unittest
+import venv
+
+ROOT = Path(__file__).resolve().parent
+CHECKOUT = ROOT.parents[1]
+LOCK = ROOT / "dependencies.lock.json"
+RECEIPT = "studio-environment.json"
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def prerequisites():
+    if (sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 13)
+            or sysconfig.get_platform() != "win-amd64"):
+        raise ValueError("Use an external Windows x64 CPython 3.13 installation.")
+    if not sys.flags.isolated or not sys.dont_write_bytecode:
+        raise ValueError("Run Python with -I -B as shown in README.md.")
+    # No wheel builds have feasibility and license approval yet.
+    if json.loads(LOCK.read_text(encoding="utf-8")) != {"runtime": [], "development": []}:
+        raise ValueError("Unsupported dependencies. Restore the reviewed Studio lock.")
+    base = Path(sys.base_prefix)
+    return {
+        "lock_sha256": digest(LOCK),
+        "python": sys.version,
+        "exe_sha256": digest(base / "python.exe"),
+        "dll_sha256": digest(base / "python313.dll"),
+    }
+
+
+def setup(destination, receipt):
+    destination = destination.resolve()
+    if destination.is_relative_to(CHECKOUT):
+        raise ValueError("Choose a new environment directory outside the checkout.")
+    if sys.prefix != sys.base_prefix:
+        raise ValueError("Run setup with the external base interpreter.")
+    destination.mkdir(parents=True, exist_ok=False)
+    venv.EnvBuilder(with_pip=False).create(destination)
+    receipt["config_sha256"] = digest(destination / "pyvenv.cfg")
+    (destination / RECEIPT).write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+    print("Dataset Studio environment created offline.")
+
+
+def verify(receipt):
+    prefix = Path(sys.prefix).resolve()
+    marker = prefix / RECEIPT
+    if sys.prefix == sys.base_prefix or prefix.is_relative_to(CHECKOUT) or not marker.is_file():
+        raise ValueError("Missing Studio environment. Run setup in a new directory.")
+    receipt["config_sha256"] = digest(prefix / "pyvenv.cfg")
+    if (json.loads(marker.read_text(encoding="utf-8")) != receipt
+            or any((prefix / "Lib/site-packages").iterdir())):
+        raise ValueError("Studio environment changed. Run setup in a new directory.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("setup", help="Create an offline environment").add_argument(
+        "destination", type=Path)
+    commands.add_parser("launch", help="Start the headless scaffold")
+    commands.add_parser("test", help="Run only Studio checks")
+    args = parser.parse_args()
+
+    try:
+        receipt = prerequisites()
+        if args.command == "setup":
+            setup(args.destination, receipt)
+            return 0
+        verify(receipt)
+    except FileExistsError:
+        parser.error("Destination exists. Choose a new directory outside the checkout.")
+    except OSError:
+        parser.error("Cannot access local prerequisites. Check paths and permissions "
+                     "and repeat setup as described in the Studio README.md.")
+    except ValueError as error:
+        parser.error(f"{error} See the Studio README.md for local setup.")
+
+    sys.path.insert(0, str(ROOT))
+    if args.command == "test":
+        suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
+        return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1
+
+    from dataset_studio import cli
+    return cli.main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

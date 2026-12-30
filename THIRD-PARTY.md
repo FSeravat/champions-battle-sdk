@@ -99,6 +99,65 @@ Font redistribution rights and renderer dependency notices remain unreviewed.
 Only original synthetic strings, code and measurements are tracked. No fonts,
 rendered pixels, model files or libraries are distributed.
 
+## Dataset Studio candidates (FCT-277)
+
+**Windows x64 experiment only, 2026-12-30. Adoption and redistribution on
+hold for every row.** The [decision matrix](tools/dataset-studio/docs/feasibility.md)
+records the owner questions. The [build inventory](tools/dataset-studio/docs/candidate-builds.json)
+identifies the unmodified NuGet archive, each PyPI wheel, SHA-256 digests,
+notice paths and decoder configurations. The Python archive's notice is
+`tools/LICENSE.txt`. Wheel notice paths come from a filename scan, which
+cannot establish completeness. No installer, wheel, media or SDK dependency
+is delivered. Earlier SDK evaluations confer no Studio approval.
+
+| Input and purpose | License evidence | Before redistribution |
+| --- | --- | --- |
+| [CPython 3.13.9 x64](https://www.nuget.org/packages/python/3.13.9), interpreter and standard library | [PSF v2 and historical terms](https://docs.python.org/3.13/license.html) | Retain full license and copyrights, summarize modifications. Audit bundled OpenSSL, libffi, compression libraries, Expat and Microsoft runtimes. Keep pip 25.2 and its vendored packages external as provisioning tools. |
+| SQLite 3.50.4 in that Python archive, workspace storage | [SQLite public domain dedication](https://sqlite.org/copyright.html) | Verify the DLL's provenance, build options and any extensions against that dedication. Check jurisdiction and keep Python wrapper notices. |
+| PySide6-Essentials and shiboken6 6.9.3, Qt 6.9.3 Widgets | Both metadata records offer LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only. Both notice scans found only `LicenseRef-Qt-Commercial.txt`. | Resolve the Qt review below. No commercial agreement verified. |
+| opencv-python-headless 4.11.0.86, frame conversion and decoder comparison | MIT wrapper, Apache-2.0 OpenCV, multi-platform `LICENSE-3RD-PARTY.txt` | Keep MIT and [Apache](https://www.apache.org/licenses/LICENSE-2.0) terms, applicable attribution and NOTICE, mark changed files. Reconcile Windows imports, Intel IPP 2021.12.0, ittnotify, image codecs, protobuf and cascade data with actual notices. Review the helper below. |
+| NumPy 2.2.6, OpenCV arrays | BSD-3-Clause. Wheel names OpenBLAS (BSD-3-Clause), LAPACK (BSD-3-Clause-Attribution) and GCC runtime (GPLv3 with exception) in the OpenBLAS DLL. | Retain all four notice files including random and masked array terms. Verify attribution, GCC exception eligibility, DLL dependencies and any remaining source obligations. |
+| imageio-ffmpeg 0.6.0, source of the test executable | BSD-2-Clause wrapper | Preserve wrapper notice separately. Exclude this wheel from delivery because it carries the GPL executable below. |
+| jsonschema 4.25.1 with attrs 26.1.0, jsonschema-specifications 2025.9.1, referencing 0.37.0 and rpds-py 2026.12.2, local validation | MIT in each wheel | Retain all five texts. Check embedded specification rights and obtain the compiled Rust dependency list and notices for rpds-py. |
+| pytest 8.4.2 with iniconfig 2.3.1 and pluggy 1.7.0 (MIT), colorama 0.4.6 (BSD-3-Clause), Pygments 2.21.1 (BSD-2-Clause), packaging 26.4 (Apache-2.0 OR BSD-2-Clause) | Runner is MIT. See wheel licenses and AUTHORS files. | Developer tests only. Exclude all six from runtime delivery. Choose and document packaging's license option and preserve each notice if providing a test wheel cache. |
+
+For MIT include copyright and permission notices. For BSD retain copyright,
+conditions and disclaimers in source and reproduce them with binaries.
+Respect non-endorsement clauses. Recheck vendored components independently.
+
+### Qt distribution review
+
+The [PySide6 Essentials license choices](https://pypi.org/project/PySide6-Essentials/6.9.3/)
+require a decision for the bindings, Shiboken, Qt libraries **and plugins**.
+The probe used Core, Gui, Widgets and `platforms/qwindows.dll`. The wheel
+also contains alternate platforms, image plugins including qjpeg, qsvg,
+qpdf and qwebp, styles, SQL drivers, TLS, QML and designer tooling. Trace
+loaded DLLs on clean Windows and audit the entire delivered set, including
+unused files in any shared wheel. Exclude unreviewed and GPL-only modules
+from an LGPL package. Collect third-party notices and codec terms.
+
+For the [LGPLv3 route](https://www.qt.io/development/open-source-lgpl-obligations),
+supply LGPLv3 and GPLv3 texts, prominent attribution, exact corresponding
+library sources with patches and build instructions. Preserve modification
+and reverse engineering for debugging changes. Test replacement of shared
+libraries and plugins, including installation information where required.
+Review signing, installer and end-user terms. Otherwise obtain an applicable
+commercial grant or review the entire combination for GPL compliance.
+
+### Studio decoder binaries
+
+| Binary | Evidence and disposition |
+| --- | --- |
+| `opencv_videoio_ffmpeg4110_64.dll` | OpenCV reports prebuilt avcodec 58.134.100, avformat 58.76.100 and avutil 56.70.100. Embedded avcodec and avformat strings say LGPL 2.1 or later. Configuration includes static, libopenh264, libvpx and libaom. Hold the wheel even for image-only use. Verify linked versions, patent terms, complete source, notices, rebuild and relinking rights for the helper and its contents. |
+| `ffmpeg-win-x86_64-v7.1.exe` | Gyan 7.1 essentials, GCC 14.2.0. `-L` reports GPL-3.0-or-later. `-version` shows static, GPL, version3, libx264, libx265, libvpx, libaom and network-capable libraries. Reject bundling. Distribution would need GPL texts, notices, corresponding source and scripts, transitive review and a decision on the combined work. |
+
+Apply the [FFmpeg checklist](https://ffmpeg.org/legal.html) and
+[7.1 license notes](https://github.com/FFmpeg/FFmpeg/blob/n7.1/LICENSE.md)
+to each actual build. Reject `--enable-nonfree`. Review codec patents by
+use and territory independently. A subprocess boundary or separate download
+does not settle licensing. Record the approved build, scope and reviewer
+before changing these holds.
+
 ## Updating and verifying the inventory
 
 1. Run `git ls-files` and compare the table with tracked files, manifests,

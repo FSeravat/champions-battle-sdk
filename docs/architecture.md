@@ -53,6 +53,9 @@ introduces no runtime API or serializer dependency.
 - [Tests](../tests/check_structure.py) own automated checks and future contract
   tests. Use [fixtures](../fixtures/README.md) without physical devices.
 - Keep architecture decisions and usage guides in docs.
+- The proposed [Dataset Studio boundaries](014-dataset-studio.md) and
+  [Windows provisioning policy](015-studio-packaging.md) keep dataset
+  preparation and benchmark tooling outside the native dependency graph.
 
 ## Recording a decision
 

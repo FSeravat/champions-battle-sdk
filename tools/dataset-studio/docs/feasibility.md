@@ -134,9 +134,11 @@ makes versions predictable but transfers source, notice, replacement and
 update duties to the distributor. Treat sharing an offline cache as a
 separate distribution review.
 
-**Owner decision pending** in [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
-Request a per-component decision for Windows x64 Studio development,
-the external installation route, and test-only tools. Record approver,
+**Architecture accepted on 2026-12-30** in [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
+[ADR 014](../../../docs/014-dataset-studio.md) defines Studio boundaries.
+[ADR 015](../../../docs/015-studio-packaging.md) sets the external provisioning
+direction. Each runtime and test dependency still needs a build-specific
+decision for Windows x64 Studio development. Record approver,
 reviewers, date, exact artifacts, permitted uses, exclusions and evidence.
 Require separate feasibility and license sign-off for any cache, executable
 or installer. Reopen review on version, flags, plugin or packaging changes.
@@ -144,5 +146,5 @@ The [SDK license proposal](../../../LICENSE-REVIEW.md) remains pending.
 
 Keep the [survey boundary](discovery-report.md), [OpenCV hold](../../../docs/008-opencv-spike.md)
 and [native dependency policy](../../../docs/011-dependencies.md). This
-experiment changes no SDK manifest, build, package or CI job. No approval
-of Studio architecture, actual datasets or distribution is implied.
+experiment changes no SDK manifest, build, package or CI job. Dataset
+permissions and distribution approval remain separate.

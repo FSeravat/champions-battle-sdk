@@ -51,6 +51,33 @@ class StudioSmoke(unittest.TestCase):
         self.assertIn("headless", self.command(self.python, "launch"))
         self.assertFalse(list(self.checkout.rglob("__pycache__")))
 
+    def test_project_commands_offline(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "private project"
+        other = self.checkout.parent / "copy"
+        root.mkdir()
+        other.mkdir()
+        shutil.copyfile(studio.ROOT / "tests/storage-v1.json", root / "project.studio.json")
+
+        def project(*args):
+            return json.loads(self.command(self.python, "project", *args))
+
+        self.assertIn("migrate", self.command(self.python, "project", "open", root, expected=1))
+        self.assertEqual(project("migrate", root)["revision"], 7)
+        report = project("save-progress", root, "legacy-example", "7", "frame-a", "label-a")
+        self.assertEqual(report["revision"], 8)
+        self.assertEqual(report["progress"]["sample_id"], "label-a")
+        self.assertEqual(project("open", root), report)
+        self.assertEqual(project("open", root, "--media-root", other)["missing_sources"], ["source-a"])
+        copy = project("duplicate", root, other)
+        self.assertNotEqual(copy["project_id"], report["project_id"])
+        self.assertEqual(copy["progress"], report["progress"])
+        self.assertNotIn("private", self.command(self.python, "project", "create", other,
+                                                 "private name", expected=1))
+        empty = self.checkout.parent / "new"
+        empty.mkdir()
+        self.assertEqual(project("create", empty, "name"), project("open", empty))
+
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"
         self.assertIn("outside", self.command(self.base, "setup", local, expected=2))
@@ -88,6 +115,7 @@ class StudioSmoke(unittest.TestCase):
             "workspaces/sample/data.sqlite-wal", "workspace/notes", "capture.MP4",
             "frames/1.png", "generated/index.json", "reports/check.txt",
             "assets/frame", "exports/review.json", ".venv/Scripts/python.exe",
+            "local/project.studio.json", "local/project.studio.pending", "project.studio.v1.bak",
         ]
         result = subprocess.run(
             ["git", "-c", "core.ignoreCase=true", "check-ignore", "--",

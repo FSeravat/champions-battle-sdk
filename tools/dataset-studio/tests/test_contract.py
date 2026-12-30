@@ -1,14 +1,19 @@
 """Offline contract checks for synthetic fixtures, independent of the SDK."""
 import csv
 import hashlib
+from importlib.util import find_spec
 import io
 import json
 import struct
+import sys
 import tempfile
 import unittest
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
+
+if sys.flags.isolated and find_spec("jsonschema") is None:
+    raise unittest.SkipTest("Contract probes require the separate jsonschema environment")
 
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource

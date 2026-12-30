@@ -68,6 +68,22 @@ def main():
     commands.add_parser("setup", help="Create an offline environment").add_argument(
         "destination", type=Path)
     commands.add_parser("launch", help="Start the headless scaffold")
+    project = commands.add_parser("project", help="Manage local editing projects")
+    actions = project.add_subparsers(dest="action", required=True)
+    for action in ("create", "open", "duplicate", "migrate", "save-progress"):
+        command = actions.add_parser(action)
+        command.add_argument("directory", type=Path)
+        if action == "create":
+            command.add_argument("name")
+        elif action == "duplicate":
+            command.add_argument("destination", type=Path)
+        elif action == "open":
+            command.add_argument("--media-root", type=Path)
+        elif action == "save-progress":
+            command.add_argument("project_id")
+            command.add_argument("revision", type=int)
+            command.add_argument("frame_id")
+            command.add_argument("sample_id", nargs="?")
     commands.add_parser("test", help="Run only Studio checks")
     args = parser.parse_args()
 
@@ -91,7 +107,7 @@ def main():
         return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1
 
     from dataset_studio import cli
-    return cli.main()
+    return cli.main(args)
 
 
 if __name__ == "__main__":

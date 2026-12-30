@@ -1,0 +1,127 @@
+"""Local directories selected by the user. Only metadata crosses the store boundary."""
+
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import stat
+
+from dataset_studio.domain.project import WorkspaceError, relative_path, require
+
+CHECKOUT = Path(__file__).resolve().parents[4]
+UNSAFE = "Select an existing local directory outside the checkout without links."
+IO_ERROR = "Workspace I/O failed. Check space and permissions, then reopen before retrying."
+
+
+def plain_file(path):
+    """Never follow a link, junction or other reparse point in a selected tree."""
+    info = path.lstat()
+    require(not stat.S_ISLNK(info.st_mode) and
+            not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT,
+            UNSAFE)
+    return stat.S_ISREG(info.st_mode)
+
+
+def directory(root):
+    path = Path(root)
+    require(path.is_absolute() and ".." not in path.parts and path.anchor != "//", UNSAFE)
+    if os.name == "nt":
+        from ctypes import windll
+        require(len(path.drive) == 2 and windll.kernel32.GetDriveTypeW(path.anchor) in (2, 3),
+                UNSAFE)
+        require(not any(os.path.isreserved(part) for part in path.parts[1:]), UNSAFE)
+    try:
+        for parent in reversed(path.parents):
+            plain_file(parent)
+        plain_file(path)
+        require(path.is_dir() and not path.resolve(strict=True).is_relative_to(CHECKOUT), UNSAFE)
+    except (OSError, ValueError):
+        raise WorkspaceError(UNSAFE) from None
+    return path
+
+
+class LocalMedia:
+    def __init__(self, root):
+        self.root = directory(root)
+
+    def available(self, relative):
+        relative_path(relative)
+        path = directory(self.root)
+        try:
+            for part in relative.split("/"):
+                path = path / part
+                regular = plain_file(path)
+            return regular
+        except OSError:
+            return False
+
+
+def exists(path):
+    try:
+        require(plain_file(path), UNSAFE)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def lock(stream):
+    try:
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise WorkspaceError("Workspace busy. Close the other writer and retry.") from None
+
+
+class LocalStore:
+    def __init__(self, root):
+        self.root = directory(root)
+        self.path = self.root / "project.studio.json"
+
+    @contextmanager
+    def locked(self):
+        try:
+            directory(self.root)
+            marker = self.root / "project.studio.lock"
+            exists(marker)
+            with marker.open("a+b") as stream:
+                stream.seek(0)
+                lock(stream)  # The OS releases the lock on close, including process exit.
+                yield
+        except OSError:
+            raise WorkspaceError(IO_ERROR) from None
+
+    def read(self, limit):
+        require(exists(self.path), "Project missing. Check the directory or restore a backup.")
+        with self.path.open("rb") as stream:
+            return stream.read(limit + 1)
+
+    def _publish(self, destination, data):
+        pending = self.root / "project.studio.pending"
+        require(not exists(pending),
+                "Interrupted write. Preserve the pending file elsewhere before retrying.")
+        temporary = pending.open("xb")
+        try:
+            with temporary as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(pending, destination)
+        finally:
+            pending.unlink(missing_ok=True)
+
+    def write(self, data, *, create=False):
+        if create:
+            require(not exists(self.path), "Project already exists. Choose another directory.")
+        self._publish(self.path, data)
+
+    def backup(self, data):
+        target = self.root / "project.studio.v1.bak"
+        if exists(target):
+            with target.open("rb") as stream:
+                require(stream.read(len(data) + 1) == data,
+                        "Different migration backup exists. Preserve it elsewhere first.")
+        else:
+            self._publish(target, data)

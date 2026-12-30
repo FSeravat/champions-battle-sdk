@@ -1,4 +1,7 @@
 {
   "runtime": [],
-  "development": []
+  "development": [],
+  "external": {
+    "ffmpeg-win-x86_64-v7.1.exe": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3"
+  }
 }

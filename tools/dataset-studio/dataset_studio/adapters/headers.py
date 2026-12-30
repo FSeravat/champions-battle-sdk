@@ -78,6 +78,21 @@ def box(part):
     return name, 8, (size or part.size) - 8, 0
 
 
+def rows(table, layout, check_cancel, version=0):
+    """Read sample tables in fixed batches, independently of the header budget."""
+    row = struct.Struct(layout)
+    count = table.number(4, 4)
+    check(table.number(0, 4) == (version << 24) and count and table.size == 8 + count * row.size)
+    stream = table.reader.stream
+    for start in range(0, count, 4096):
+        check_cancel()
+        size = min(4096, count - start) * row.size
+        stream.seek(table.start + 8 + start * row.size)
+        data = stream.read(size)
+        check(len(data) == size)
+        yield from row.iter_unpack(data)
+
+
 def iso_track(file, container):
     top = list(file.children(box))
     brand = one(top, b"ftyp").read(0, 4)

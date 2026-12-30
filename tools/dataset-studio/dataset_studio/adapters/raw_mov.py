@@ -1,9 +1,8 @@
 """Restricted QuickTime raw RGB reader. Only seeks within the supplied handle."""
 
 from fractions import Fraction
-import struct
 
-from dataset_studio.adapters.headers import Reader, Region, box, check, iso_track, metadata, one
+from dataset_studio.adapters.headers import Reader, Region, box, check, iso_track, metadata, one, rows
 from dataset_studio.domain.extraction import Picture
 
 
@@ -17,21 +16,6 @@ def track(stream):
     check(video["width"] % 4 == 0, "unsupported")
     video["decoder"] = RawMov.identity
     return video, duration, scale, list(table.children(box)), one(top, b"mdat")
-
-
-def rows(table, layout, check_cancel):
-    """Read sample tables in fixed batches, independently of the header budget."""
-    row = struct.Struct(layout)
-    count = table.number(4, 4)
-    check(table.number(0, 4) == 0 and count and table.size == 8 + count * row.size)
-    stream = table.reader.stream
-    for start in range(0, count, 4096):
-        check_cancel()
-        size = min(4096, count - start) * row.size
-        stream.seek(table.start + 8 + start * row.size)
-        data = stream.read(size)
-        check(len(data) == size)
-        yield from row.iter_unpack(data)
 
 
 class RawMov:

@@ -10,7 +10,7 @@ from dataset_studio.domain.project import require
 class Picture:
     index: int
     ticks: int
-    offset: int
+    offset: int | None = None
 
 
 def sampling(interval_ms, timestamps_ms):

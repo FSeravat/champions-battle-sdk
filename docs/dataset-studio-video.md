@@ -43,9 +43,9 @@ Each result with metadata includes `container`, `codec`, zero-based
 `duration_ms` rounded to the nearest millisecond and `time_base` as
 [numerator, denominator] seconds per tick. Duration uses MP4/MOV media
 duration, Matroska segment duration or AVI stream length. The capability
-`decoder: metadata_only` means frame extraction is unavailable.
-The [extraction worker evaluation](dataset-studio-extraction.md) uses a
-separate synthetic MOV reader outside this command matrix.
+`decoder: metadata_only` records how the source was inspected. Existing
+MP4 registrations can use the separate [extraction command](dataset-studio-extraction.md)
+with the approved external executable. Other formats remain metadata-only.
 
 ## Registration and relocation
 

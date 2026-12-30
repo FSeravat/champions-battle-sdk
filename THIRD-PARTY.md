@@ -59,6 +59,22 @@ Other notice files in that archive were listed and not classified. That
 package must not be redistributed. The Android install did not include the
 Carotene notice beside `libtegra_hal.a`.
 
+## Candidate dependency: ONNX Runtime
+
+**ONNX Runtime 1.22.0, evaluation only, redistribution on hold.**
+The [spike](docs/009-onnx-runtime.md) uses unmodified CPU binaries from
+[NuGet](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.22.0)
+on Windows x64 and [Maven Central](https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/)
+on Android ARM64. See the [archive and library digests](docs/onnx-spike-evidence.json).
+The Windows package contains the [MIT license](https://github.com/microsoft/onnxruntime/blob/v1.22.0/LICENSE)
+and ThirdPartyNotices.txt. The Android AAR contains neither at its root.
+Retain copyright and permission notices. Verify the transitive notices,
+compiler runtime terms and exact package contents per target before approval.
+
+The local generator uses [ONNX 1.20.1](https://pypi.org/project/onnx/1.20.1/)
+(wheel metadata reports Apache-2.0) and NumPy for synthetic inputs and weights.
+No training data, third-party model, generated header, tool or runtime ships.
+
 ## Updating and verifying the inventory
 
 1. Run `git ls-files` and compare the table with tracked files, manifests,

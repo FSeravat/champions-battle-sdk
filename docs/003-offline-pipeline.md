@@ -40,7 +40,9 @@ or emitting an event that requires a confirmed identity.
 Keep candidate libraries private to their adapters. Evaluate OpenCV for
 image operations in vision, as recorded by the proposed
 [OpenCV spike](008-opencv-spike.md), and Tesseract for local text recognition in OCR
-against smaller task-specific implementations. Compare accuracy, latency,
+against smaller task-specific implementations. The proposed
+[ONNX Runtime spike](009-onnx-runtime.md) evaluates local neural inference
+for a possible private OCR adapter. Compare accuracy, latency,
 peak memory and package size on the same authorized inputs. Compare
 [FFmpeg](009-ffmpeg.md) with platform decoders for timestamp consistency
 and format coverage in Batch alone. Live must build without FFmpeg.

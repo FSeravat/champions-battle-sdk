@@ -105,6 +105,10 @@ def check(root):
         "Linking", "Packaging size", "Image operations", "ABI and runtime",
         "License notices", "Go or no-go",
     ))
+    onnx = guide.with_name("009-onnx-runtime.md")
+    check_topics(check_adr(onnx, "ADR 009"), "ONNX Runtime", (
+        "Model and operators", "Measurements", "Ownership and failures",
+    ))
 
     platforms = root / "PLATFORMS.md"
     matrix = "Decision (M01-004)"
@@ -141,8 +145,8 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, opencv, platforms, contributing, root / "fixtures/README.md",
-                 root / "bindings/README.md"]:
+                 memory, opencv, onnx, platforms, contributing, root / "fixtures/README.md",
+                 root / "bindings/README.md", root / "THIRD-PARTY.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
                 raise ValueError(f"Broken link in {path}: {link}")

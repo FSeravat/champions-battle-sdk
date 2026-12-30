@@ -21,13 +21,18 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "SECURITY.md", self.root)
         shutil.copy(ROOT / "PLATFORMS.md", self.root)
         shutil.copy(ROOT / "THIRD-PARTY.md", self.root)
+        shutil.copy(ROOT / "vcpkg.json", self.root)
         shutil.copy(ROOT / "LICENSE-REVIEW.md", self.root)
         shutil.copy(ROOT / "CMakePresets.json", self.root)
         (self.root / "tests").mkdir()
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
-        shutil.copy(ROOT / "tests/check_structure.py", self.root / "tests")
-        shutil.copy(ROOT / "tests/opencv_probe.cpp", self.root / "tests")
+        for name in ("check_structure.py", "opencv_probe.cpp", "onnx_probe.cpp",
+                     "requirements-quality.txt"):
+            shutil.copy(ROOT / "tests" / name, self.root / "tests")
+        (self.root / "tools").mkdir()
+        for tool in ("make_onnx_probe.py", "measure_onnx.py"):
+            shutil.copy(ROOT / "tools" / tool, self.root / "tools")
         self.core = self.root / "modules/champions-core"
         check(self.root)
 

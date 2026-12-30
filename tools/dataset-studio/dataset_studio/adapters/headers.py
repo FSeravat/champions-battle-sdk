@@ -78,7 +78,7 @@ def box(part):
     return name, 8, (size or part.size) - 8, 0
 
 
-def iso(file, container):
+def iso_track(file, container):
     top = list(file.children(box))
     brand = one(top, b"ftyp").read(0, 4)
     if container == "mov":
@@ -109,16 +109,22 @@ def iso(file, container):
         refs = one(one(info, b"dinf").children(box), b"dref")
         check(refs.number(4, 4) == 1 and
               one(refs.sub(8).children(box), b"url ").read(0, 4) == b"\0\0\0\1", "unsupported")
-        descriptions = one(one(info, b"stbl").children(box), b"stsd")
+        table = one(info, b"stbl")
+        descriptions = one(table.children(box), b"stsd")
         check(descriptions.number(4, 4) == 1, "unsupported")
         entries = list(descriptions.sub(8).children(box))
         check(len(entries) == 1)
         tag, entry = entries[0]
         check(entry.number(6, 2) == 1, "unsupported")
-        codec = {b"avc1": "h264", b"hvc1": "hevc", b"hev1": "hevc"}.get(tag)
-        return metadata(container, codec, stream, entry.number(24, 2), entry.number(26, 2),
-                        ticks, Fraction(1, scale))
+        return stream, tag, entry, ticks, scale, table, top
     raise VideoError("unsupported")
+
+
+def iso(file, container):
+    stream, tag, entry, ticks, scale, _, _ = iso_track(file, container)
+    codec = {b"avc1": "h264", b"hvc1": "hevc", b"hev1": "hevc"}.get(tag)
+    return metadata(container, codec, stream, entry.number(24, 2), entry.number(26, 2),
+                    ticks, Fraction(1, scale))
 
 
 def chunk(part):

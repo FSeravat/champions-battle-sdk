@@ -158,7 +158,14 @@ class Session:
                 self.cursor = result.cursor
             else:
                 self.default = result
-            self.status = f"{self.status} complete."
+            self.status = {
+                "Load settings": "Ready",
+                "Update settings": "Default folder saved.",
+                "Create": "Project created.",
+                "Open": "Project opened.",
+                "Duplicate": "Copy created and opened.",
+                "Save": "Progress saved.",
+            }.get(self.status, "Ready")
             self.failed = False
         return True
 

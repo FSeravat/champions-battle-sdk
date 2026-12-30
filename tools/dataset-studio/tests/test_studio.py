@@ -51,7 +51,7 @@ class StudioSmoke(unittest.TestCase):
     def test_offline_setup_and_launch(self):
         self.command(self.base, "setup", self.env)
         self.assertEqual(list((self.env / "Lib/site-packages").iterdir()), [])
-        self.assertIn("headless", self.command(self.python, "launch"))
+        self.assertIn("desktop ready (offline)", self.command(self.python, "launch", "--smoke"))
         self.assertFalse(list(self.checkout.rglob("__pycache__")))
 
     def test_project_commands_offline(self):

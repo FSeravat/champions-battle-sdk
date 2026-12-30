@@ -63,16 +63,19 @@ checks and deduplicate by source, stream and presentation index.
 
 ## Desktop session
 
-The [session controller](../tools/dataset-studio/dataset_studio/desktop/session.py)
-is under development. The current `launch` command still runs the headless
-check. The graphical entry point awaits the UI decision for
-[FCT-286](https://linear.app/felipe-tavares-consulting/issue/FCT-286).
+After setup, run `& $dev -I -B $studio launch` in a Windows desktop session.
+For a hidden startup check that exits automatically, add `--smoke`.
+Use Tab and Shift+Tab to move between controls and Space to activate
+buttons. Alt+P, Alt+R, Alt+J and Alt+S select the four pages.
 
-Under [ADR 014](014-dataset-studio.md), the desktop owns navigation, focus
-and pending progress edits. Keep the view on the event thread. Call
-`Session.poll()` on that thread to collect results from the single worker.
-The worker calls the same workspace service and local adapter as the CLI.
-Neither the service nor the CLI imports desktop code.
+In **Projects**, paste the absolute path of an existing private folder.
+Enter a name and select **Create**, or select **Open** for a saved project.
+To make a copy, replace the path with another existing folder and select
+**Duplicate**. Check the active name, path and revision above the form.
+Save applies to that active project even if the destination field changes.
+Wait for the status line to report completion before closing. On a
+conflict, note your pending IDs, reset the fields and reopen the project
+to inspect the committed revision before making another edit.
 
 | Page | Session controls |
 | --- | --- |
@@ -80,6 +83,14 @@ Neither the service nor the CLI imports desktop code.
 | Progress | Set a frame ID and optional sample ID, save a new revision or reset to the last saved position. Save or reset pending edits before switching projects or closing. |
 | Jobs | Inspect job IDs, states and source IDs. Navigation stays available during local work. A failed operation preserves the project, pending progress and current page. |
 | Storage | Set a default local folder for relative project paths. |
+
+Under [ADR 014](014-dataset-studio.md) and [ADR 015](015-studio-packaging.md),
+the [Win32 view](../tools/dataset-studio/dataset_studio/desktop/window.py)
+owns controls and keyboard focus. A message timer calls
+[`Session.poll()`](../tools/dataset-studio/dataset_studio/desktop/session.py)
+on the event thread to collect results from a single worker. The worker
+uses the same workspace service and local adapter as the CLI. Neither
+the service nor the CLI imports desktop code.
 
 ## Storage and relocation
 

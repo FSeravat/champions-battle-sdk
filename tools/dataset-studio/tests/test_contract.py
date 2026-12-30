@@ -1,4 +1,4 @@
-"""Offline draft contract checks for synthetic fixtures, independent of the SDK."""
+"""Offline contract checks for synthetic fixtures, independent of the SDK."""
 import csv
 import hashlib
 import io

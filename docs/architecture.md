@@ -56,7 +56,7 @@ introduces no runtime API or serializer dependency.
 - The accepted [Dataset Studio boundaries](014-dataset-studio.md) and
   [Windows provisioning policy](015-studio-packaging.md) keep dataset
   preparation and benchmark tooling outside the native dependency graph.
-  The [draft dataset format](dataset-studio-format.md) describes editing
+  The [approved dataset format](dataset-studio-format.md) describes editing
   snapshots and portable OCR packages.
 
 ## Recording a decision

@@ -1,9 +1,17 @@
-# Dataset Studio format · draft 0.1.0
+# Dataset Studio format · 0.1.0
 
-Proposed for [FCT-279](https://linear.app/felipe-tavares-consulting/issue/FCT-279)
-under [ADR 014](014-dataset-studio.md). Pending review. No published formats,
-reader, storage engine or export service yet. The synthetic packages below
-test interchange only. They provide no accuracy or permission evidence.
+## Approval status
+
+Felipe Costa Tavares (owner) approved all five version 0.1.0 contracts on
+2026-12-30 in the [FCT-279](https://linear.app/felipe-tavares-consulting/issue/FCT-279)
+discussion. The [reviewed revision](https://github.com/FSeravat/champions-battle-sdk/commit/a598790d9633bed55cb7ff82c2605d7e04011fa1)
+in [PR #47](https://github.com/FSeravat/champions-battle-sdk/pull/47) covers
+the schemas, package layout, compatibility and migration rules under
+[ADR 014](014-dataset-studio.md).
+
+The reader, storage engine and export service remain separate work.
+The synthetic packages below test interchange only. They provide no
+accuracy or permission evidence.
 
 ## Source schemas
 
@@ -157,7 +165,7 @@ Stop before publication or scoring on any failure.
 ## Compatibility and migration
 
 Version workspace, annotation, sample and manifest schemas independently
-of each other, dataset revisions, SDK events and ABI. This draft pins
+of each other, dataset revisions, SDK events and ABI. This version pins
 exactly 0.1.0 throughout. Reject missing, malformed or unsupported versions
 before editing or consuming data. Never silently upgrade or download a schema.
 

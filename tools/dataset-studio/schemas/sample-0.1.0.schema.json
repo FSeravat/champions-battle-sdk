@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:dataset-studio:sample:0.1.0",
-  "title": "Draft portable OCR row",
+  "title": "Portable OCR row",
   "type": "object",
   "additionalProperties": false,
   "required": ["annotation", "image", "sha256", "split"],

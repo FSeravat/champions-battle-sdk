@@ -3,11 +3,11 @@
 ## Approval status
 
 Proposed for [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
-Requested owner review by Felipe Costa Tavares covers dependency isolation,
-candidate dispositions below and the external provisioning direction for
-Windows x64. Reviewers, date and decision are pending. Record the review
-permalink and any exclusions here. All adoption and redistribution holds
-remain in force pending separate, build-specific approvals.
+[PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46) requests
+Felipe Costa Tavares's decision on dependency isolation, candidate dispositions
+and external provisioning for Windows x64. Reviewers, date and decision
+are pending. Adoption and redistribution require separate, build-specific
+approvals.
 
 ## Context
 

@@ -3,10 +3,10 @@
 ## Approval status
 
 Proposed for [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
-Requested owner review by Felipe Costa Tavares covers placement, service
-boundaries, schema ownership and file interchange. Reviewers, decision date
-and outcome are pending. Record the decision and permalink here before
-implementation. [ADR 015](015-studio-packaging.md) has a separate scope.
+[PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46) requests
+Felipe Costa Tavares's decision on placement, service boundaries, schema
+ownership and file interchange. Reviewers, decision date and outcome are
+pending. [ADR 015](015-studio-packaging.md) has a separate scope.
 
 ## Context
 

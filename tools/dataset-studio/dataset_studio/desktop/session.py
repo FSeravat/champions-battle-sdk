@@ -62,13 +62,75 @@ def select_project(folder, default, *, name=None, source=None):
 
 
 class Session:
-    def __init__(self):
+    pages = ("Projects", "Progress", "Jobs", "Storage")
+
+    def __init__(self, preferences):
+        self.preferences = preferences
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="studio")
         self.pending = None
         self.project = None
         self.default = None
         self.status = "Ready"
         self.failed = False
+        self.page = "Projects"
+        self.cursor = ("", "")
+
+    @property
+    def dirty(self):
+        return self.project is not None and self.cursor != self.project.cursor
+
+    def navigate(self, page):
+        """Return the initial focus target, including when the page is read-only."""
+        if page not in self.pages:
+            raise ValueError(page)
+        self.page = page
+        if self.pending is None:
+            if page == "Projects":
+                return "folder"
+            if page == "Progress" and self.project:
+                return "frame"
+            if page == "Storage":
+                return "default"
+        return page
+
+    def can_leave_project(self):
+        if self.pending is not None:
+            return False
+        if self.dirty:
+            self.failed = True
+            self.status = "Save or reset your changes in Progress first."
+            return False
+        return True
+
+    def select(self, action, folder, name=""):
+        if not self.can_leave_project():
+            return
+        options = {}
+        if action == "Create":
+            options["name"] = name
+        elif action == "Duplicate":
+            if self.project is None:
+                return
+            options["source"] = self.project
+        elif action != "Open":
+            raise ValueError(action)
+        self.start(action, select_project, folder, self.default, **options)
+
+    def save(self):
+        if self.project is not None:
+            self.start("Save", self.project.save, *self.cursor)
+
+    def reset(self):
+        if self.project is not None and self.pending is None:
+            self.cursor = self.project.cursor
+            self.failed = False
+            self.status = "Restored the last saved progress."
+
+    def load_storage(self):
+        self.start("Load settings", self.preferences.load)
+
+    def apply_storage(self, folder):
+        self.start("Update settings", self.preferences.save, folder)
 
     def start(self, label, operation, *args, **kwargs):
         if self.pending is not None:
@@ -93,6 +155,7 @@ class Session:
         else:
             if isinstance(result, Project):
                 self.project = result
+                self.cursor = result.cursor
             else:
                 self.default = result
             self.status = f"{self.status} complete."

@@ -8,7 +8,7 @@ import unittest
 
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.adapters.preferences import Preferences
-from dataset_studio.desktop.session import Session, select_project
+from dataset_studio.desktop.session import Session
 from dataset_studio.services.workspace import Workspace
 
 
@@ -22,7 +22,7 @@ class DesktopTests(unittest.TestCase):
         self.second = self.root / "second"
         self.first.mkdir()
         self.second.mkdir()
-        self.session = Session()
+        self.session = Session(self.preferences)
         self.addCleanup(self.session.close)
 
     def finish(self, error=None):
@@ -36,19 +36,19 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(self.session.poll())
 
     def test_settings_restart_and_invalid_folder(self):
-        self.session.start("Load", self.preferences.load)
+        self.session.load_storage()
         self.finish()
         self.assertIsNone(self.session.default)
-        self.session.start("Apply", self.preferences.save, self.first)
+        self.session.apply_storage(self.first)
         self.finish()
-        self.session.start("Apply", self.preferences.save, self.second)
+        self.session.apply_storage(self.second)
         self.finish()
-        self.session.start("Apply", self.preferences.save, self.root / "absent")
+        self.session.apply_storage(self.root / "absent")
         self.finish("local directory")
         self.assertEqual(self.session.default, self.second)
         self.assertEqual(Preferences(self.root).load(), self.second)
         self.second.rmdir()
-        self.session.start("Load", self.preferences.load)
+        self.session.load_storage()
         self.finish("Update Storage")
 
     def test_progress_and_jobs_across_projects(self):
@@ -60,30 +60,58 @@ class DesktopTests(unittest.TestCase):
         data["jobs"]["extract"] = dict(source_id="source-a", status="running", checkpoint={})
         workspace.save(data)
         session = self.session
-        session.start("Open", select_project, "first", self.root)
+        session.apply_storage(self.root)
+        self.finish()
+        session.select("Open", "first")
         self.finish()
         original = session.project
         self.assertEqual(original.job_page(0, 10), ["extract    |    interrupted    |    source-a"])
         self.assertIn("Revision 8", original.summary)
         self.assertEqual(original.cursor, ("", ""))
-        session.start("Save", original.save, "frame-a", "bad")
+        session.cursor = ("frame-a", "bad")
+        session.save()
         self.finish("sample ID")
         self.assertIs(session.project, original)
-        session.start("Save", original.save, "frame-a", "label-a")
+        self.assertTrue(session.dirty)
+        self.assertEqual(session.cursor, ("frame-a", "bad"))
+        session.cursor = ("frame-a", "label-a")
+        session.save()
         self.finish()
-        session.start("Duplicate", select_project, str(self.second), None, source=session.project)
+        self.assertFalse(session.dirty)
+        session.select("Duplicate", "second")
         self.finish()
         self.assertNotEqual(original.data["snapshot"]["project_id"],
                             session.project.data["snapshot"]["project_id"])
         self.assertEqual(session.project.cursor, ("frame-a", "label-a"))
-        session.start("Save", session.project.save, "", "")
+        session.cursor = ("", "")
+        session.save()
         self.finish()
-        session.start("Open", select_project, str(self.first), None)
+        session.select("Open", str(self.first))
         self.finish()
         self.assertEqual(session.project.data["progress"]["sample_id"], "label-a")
         self.assertIsNone(Workspace(LocalStore(self.second)).open()["progress"]["sample_id"])
         session.start("Save", original.save, "", "")
         self.finish("conflict")
+
+    def test_navigation_preserves_edits_and_guards_switch_and_close(self):
+        session = self.session
+        self.assertEqual(session.navigate("Projects"), "folder")
+        session.select("Create", str(self.first), "Review")
+        self.finish()
+        self.assertEqual(session.navigate("Progress"), "frame")
+        session.cursor = ("in-progress", "")
+        self.assertEqual(session.navigate("Storage"), "default")
+        session.apply_storage(self.root)
+        self.finish()
+        session.navigate("Projects")
+        session.select("Duplicate", "second")
+        self.assertIsNone(session.pending)
+        self.assertIn("reset", session.status)
+        self.assertFalse(session.can_leave_project())
+        self.assertEqual(session.cursor, ("in-progress", ""))
+        session.reset()
+        self.assertTrue(session.can_leave_project())
+        self.assertEqual(session.cursor, ("", ""))
 
     def test_worker_failure_preserves_active_project_and_allows_retry(self):
         release = Event()
@@ -93,17 +121,20 @@ class DesktopTests(unittest.TestCase):
             raise RuntimeError("private details")
 
         session = self.session
-        session.start("Create", select_project, str(self.first), None, name="Review")
+        session.select("Create", str(self.first), "Review")
         self.finish()
         active = session.project
         session.start("Open", fail)
-        session.start("Create", select_project, str(self.second), None, name="Unwanted")
+        session.select("Create", str(self.second), "Unwanted")
+        self.assertEqual(session.navigate("Jobs"), "Jobs")
+        self.assertFalse(session.can_leave_project())
         self.assertFalse(session.poll())
         self.assertEqual(session.status, "Open")
         release.set()
         self.finish("retry")
+        self.assertEqual(session.page, "Jobs")
         self.assertNotIn("private", session.status)
         self.assertIs(session.project, active)
-        session.start("Create", select_project, str(self.second), None, name="Retry")
+        session.select("Create", str(self.second), "Retry")
         self.finish()
         self.assertEqual(session.project.data["name"], "Retry")

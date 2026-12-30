@@ -61,6 +61,26 @@ starts automatically. Before replay, recheck authorization, media digest
 and decoder configuration against the checkpoint. Resume only after those
 checks and deduplicate by source, stream and presentation index.
 
+## Desktop session
+
+The [session controller](../tools/dataset-studio/dataset_studio/desktop/session.py)
+is under development. The current `launch` command still runs the headless
+check. The graphical entry point awaits the UI decision for
+[FCT-286](https://linear.app/felipe-tavares-consulting/issue/FCT-286).
+
+Under [ADR 014](014-dataset-studio.md), the desktop owns navigation, focus
+and pending progress edits. Keep the view on the event thread. Call
+`Session.poll()` on that thread to collect results from the single worker.
+The worker calls the same workspace service and local adapter as the CLI.
+Neither the service nor the CLI imports desktop code.
+
+| Page | Session controls |
+| --- | --- |
+| Projects | Create a named project, open a project or duplicate the active project into a different existing folder. Only a successful operation switches the active project. |
+| Progress | Set a frame ID and optional sample ID, save a new revision or reset to the last saved position. Save or reset pending edits before switching projects or closing. |
+| Jobs | Inspect job IDs, states and source IDs. Navigation stays available during local work. A failed operation preserves the project, pending progress and current page. |
+| Storage | Set a default local folder for relative project paths. |
+
 ## Storage and relocation
 
 The desktop session can save a default project folder under **Storage**.

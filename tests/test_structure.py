@@ -28,7 +28,7 @@ class StructureTests(unittest.TestCase):
         (self.root / "tests").mkdir()
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
-        for name in ("check_structure.py", "opencv_probe.cpp", "check_ffmpeg.py",
+        for name in ("check_structure.py", "frame.cpp", "opencv_probe.cpp", "check_ffmpeg.py",
                      "requirements-quality.txt"):
             shutil.copy(ROOT / "tests" / name, self.root / "tests")
         self.core = self.root / "modules/champions-core"

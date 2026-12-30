@@ -2,11 +2,12 @@
 
 ## Approval status
 
-Proposed for [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
-[PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46) requests
-Felipe Costa Tavares's decision on placement, service boundaries, schema
-ownership and file interchange. Reviewers, decision date and outcome are
-pending. [ADR 015](015-studio-packaging.md) has a separate scope.
+Accepted on 2026-12-30 by Felipe Costa Tavares (owner and reviewer) in the
+[FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278) discussion.
+The [decision recorded in PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46)
+covers tool and documentation placement, service boundaries, schema ownership
+and file-only benchmark interchange. [ADR 015](015-studio-packaging.md)
+covers dependency isolation and Windows provisioning.
 
 ## Context
 
@@ -29,7 +30,7 @@ Choose shared services and immutable exports. Keep Studio source, tests,
 setup README, locks and packaging recipes under `tools/dataset-studio/`.
 Keep probe evidence in its `docs/` directory. Put numbered ADRs and
 `dataset-studio-*.md` user, developer and format guides directly in
-repository `docs/` for link checking. No existing ADR changes status.
+repository `docs/` for link checking. This decision supersedes no prior ADR.
 
 ### Components and data flow
 

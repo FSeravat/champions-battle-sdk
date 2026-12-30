@@ -2,16 +2,16 @@
 
 ## Approval status
 
-Proposed for [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278).
-[PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46) requests
-Felipe Costa Tavares's decision on dependency isolation, candidate dispositions
-and external provisioning for Windows x64. Reviewers, date and decision
-are pending. Adoption and redistribution require separate, build-specific
-approvals.
+Accepted on 2026-12-30 by Felipe Costa Tavares (owner and reviewer) in the
+[FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278) discussion.
+The [decision recorded in PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46)
+covers dependency isolation, candidate evaluation priorities and external
+provisioning for Windows x64. Decoder selection, exact builds, feasibility
+and license sign-off, installer format and redistribution remain open.
 
 ## Context
 
-[ADR 014](014-dataset-studio.md) proposes an offline development tool.
+[ADR 014](014-dataset-studio.md) defines an offline development tool.
 [ADR 001](architecture.md) and proposed [ADR 011](011-dependencies.md)
 keep native dependencies private and the SDK graph small. A Studio install
 must add zero files, dependencies or attributable bytes to either SDK build.
@@ -26,10 +26,11 @@ must add zero files, dependencies or attributable bytes to either SDK build.
 
 ## Decision
 
-Prefer the third route. Version Studio independently. After approval,
+Use verified external prerequisites and version Studio independently.
 [FCT-280](https://linear.app/felipe-tavares-consulting/issue/FCT-280)
 owns a Studio-only lock with exact versions and hashes, separate development
-dependencies and an isolated environment outside the checkout. Provision
+dependencies and an isolated environment outside the checkout. Add builds
+to the lock only after feasibility and license approval. Provision
 from verified local artifacts with indexes disabled. Fail with local setup
 instructions for missing or mismatched prerequisites. Never fetch on launch.
 
@@ -77,8 +78,9 @@ fixed. Use the Android ARM64 job in native CI as well as Windows x64.
 Compare resolved dependencies, link inputs, installed relative paths and
 binary sizes per mode. Investigate every delta and fail on any Studio
 dependency, file or attributable growth. The script alone checks headers
-and consumer compilation. Paired size measurements and Android runs remain
-outstanding.
+and consumer compilation. The [Android ARM64 build](https://github.com/FSeravat/champions-battle-sdk/actions/runs/52844986705/job/163587868364)
+passed at `8c11e37`. Paired size measurements on both platforms require a
+Studio distribution and remain outstanding.
 
 ## Consequences
 

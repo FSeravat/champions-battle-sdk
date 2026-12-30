@@ -13,8 +13,10 @@ class StructureTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for folder in ("modules", "docs", "bindings", "samples", "fixtures"):
-            shutil.copytree(ROOT / folder, self.root / folder)
+        for folder in ("modules", "docs", "bindings", "samples", "fixtures", "schemas",
+                       "tests", "tools", ".github", "cmake"):
+            shutil.copytree(ROOT / folder, self.root / folder,
+                            ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(ROOT / "README.md", self.root)
         shutil.copy(ROOT / "CONTRIBUTING.md", self.root)
         shutil.copy(ROOT / "CODE_OF_CONDUCT.md", self.root)
@@ -25,15 +27,6 @@ class StructureTests(unittest.TestCase):
         shutil.copy(ROOT / "CMakePresets.json", self.root)
         shutil.copy(ROOT / "CMakeLists.txt", self.root)
         shutil.copy(ROOT / "vcpkg.json", self.root)
-        (self.root / "tests").mkdir()
-        for folder in ("tests/consumer", ".github"):
-            shutil.copytree(ROOT / folder, self.root / folder)
-        for name in ("check_structure.py", "frame.cpp", "opencv_probe.cpp", "onnx_probe.cpp", "check_ffmpeg.py",
-                     "requirements-quality.txt"):
-            shutil.copy(ROOT / "tests" / name, self.root / "tests")
-        (self.root / "tools").mkdir()
-        for tool in ("make_onnx_probe.py", "measure_onnx.py"):
-            shutil.copy(ROOT / "tools" / tool, self.root / "tools")
         self.core = self.root / "modules/champions-core"
         check(self.root)
 
@@ -178,6 +171,24 @@ class StructureTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
 
+    def test_decision_numbers_and_links(self):
+        docs = self.root / "docs"
+        shutil.copy(docs / "011-dependencies.md", docs / "011-other.md")
+        with self.assertRaisesRegex(ValueError, "Duplicate ADR 011"):
+            check(self.root)
+        (docs / "011-other.md").unlink()
+        path = docs / "007-json-events.md"
+        content = path.read_text(encoding="utf8")
+        for changed, error in [
+            (content.replace("ADR 007", "ADR 003"), "Expected ADR 007"),
+            (content.replace("## Evidence", "## Notes"), "ADR 007 section: Evidence"),
+            (content.replace("events-0.1.0.schema.json", "missing.json"), "Broken link"),
+        ]:
+            with self.subTest(error=error):
+                path.write_text(changed, encoding="utf8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check(self.root)
+
     def test_pipeline_document(self):
         path = self.root / "docs/003-offline-pipeline.md"
         original = path.read_text(encoding="utf8")
@@ -259,9 +270,13 @@ class StructureTests(unittest.TestCase):
             check(self.root)
 
     def test_capture(self):
-        (self.core / "input.cpp").write_text('#include <opencv2/videoio.hpp>')
-        with self.assertRaisesRegex(ValueError, "Capture"):
-            check(self.root)
+        for name in ("input.cpp", "input.hh"):
+            with self.subTest(name=name):
+                path = self.core / name
+                path.write_text('#include <opencv2/videoio.hpp>')
+                with self.assertRaisesRegex(ValueError, "Capture"):
+                    check(self.root)
+                path.unlink()
 
     def test_ffmpeg_evaluation(self):
         path = self.root / "docs/009-ffmpeg.md"

@@ -13,11 +13,13 @@ and an internal [frame descriptor](docs/010-frame.md) for Live and Batch.
 There is no runnable SDK, extraction API, or release package yet.
 OpenCV is not an SDK dependency. The proposed [OpenCV spike](docs/008-opencv-spike.md)
 is a no-go for adoption until the recorded Windows MSVC and Android runtime evidence exists.
-The [ONNX Runtime spike](docs/009-onnx-runtime.md) measures a synthetic model
+The [ONNX Runtime spike](docs/012-onnx-runtime.md) measures a synthetic model
 on Windows x64 and emulated Android ARM64. The SDK still has no inference engine.
 Every release will require Windows x64 and Android ARM64. Native CI checks
 compilation; runtime support is not verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).
+The [Milestone 1 audit](docs/m01-audit.md) maps each foundation requirement
+to its evidence and lists the remaining validation and approval work.
 
 Report suspected vulnerabilities privately. See the [security policy](SECURITY.md)
 for reporting instructions, version support and safe input handling.
@@ -28,7 +30,7 @@ for buffer ownership, handle lifetimes and cleanup across language boundaries.
 
 ## Native build
 
-See [ADR 003](docs/003-dependencies.md) for reproducible native dependency setup and updates.
+See [ADR 011](docs/011-dependencies.md) for reproducible native dependency setup and updates.
 See the [native compilation matrix](docs/native-compilation.md) for CI toolchain
 selection, validation commands and retained compiler evidence.
 
@@ -81,15 +83,16 @@ Pass the absolute stage path as CMAKE_PREFIX_PATH to a consuming project.
 Use `find_package(ChampionsBattleSDK CONFIG REQUIRED)` and link
 `Champions::sdk`. The only installed header, `<champions/build.hpp>`,
 defines CHAMPIONS_BUILD_BATCH as 0 or 1. The static archive contains
-compile checks only. See [native CI](.github/workflows/native.yml) for
-the Android ARM64 cross-build command. API 24 is a test configuration.
+module compile checks and the internal frame implementation. See
+[native CI](.github/workflows/native.yml) for the Android ARM64 cross-build
+command. API 24 is a test configuration.
 
 ## Native smoke tests
 
 `CHAMPIONS_BUILD_TESTS` defaults to `OFF`. Use a separate native build
 directory and set it to `ON` to enable GoogleTest. Empty values, other
 spellings and enabling tests while cross-compiling fail configuration.
-The Windows x64 CI setup uses the pinned [vcpkg checkout](docs/003-dependencies.md).
+The Windows x64 CI setup uses the pinned [vcpkg checkout](docs/011-dependencies.md).
 Run these commands in PowerShell from the repository root with a fresh
 bootstrap destination. Dependency setup needs network access.
 

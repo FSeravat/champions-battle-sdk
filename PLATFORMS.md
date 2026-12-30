@@ -133,7 +133,7 @@ C++20 and `std::span`. Only Windows and Android have [presets](CMakePresets.json
 cross-compilation. The installed consumer compiles against `Champions::sdk`
 and checks archive presence. Batch defaults to OFF and ON adds an empty
 module. Native smoke tests are disabled by default and rejected during
-cross-compilation. The [pinned dependency setup](docs/003-dependencies.md)
+cross-compilation. The [pinned dependency setup](docs/011-dependencies.md)
 selects GoogleTest only for tests. Each candidate port and its transitive
 dependencies still need verification for each target. There is no benchmark
 job, engine, model or decoder.

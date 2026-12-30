@@ -12,7 +12,7 @@ Vision needs RGB, BGR, RGBA, and YUV conversion plus template matching.
 [ADR 003](003-offline-pipeline.md) keeps candidate libraries private to
 their adapters and requires the same comparison on both release targets.
 [ADR 001](architecture.md) leaves capture in the application. The empty
-dependency list in [ADR 003](003-dependencies.md) is intentional.
+dependency list in [ADR 011](011-dependencies.md) is intentional.
 
 This spike asks whether OpenCV 4.11.0 can supply those image operations
 without video I/O, a world library, or a public `cv::` ABI. Windows x64
@@ -140,11 +140,15 @@ package SHA-256 was computed locally and was not cross-checked against a
 published digest.
 
 `python tools/measure_opencv.py analyze <prefix>` classifies a local
-install. It reports `empty`, `missing-core`, `zero-byte`, `missing-op`,
+install. It checks for both libraries, including MSVC 4.11.0 names such as
+`opencv_core4110.lib` and `opencv_imgproc4110.dll`. It reports
+`empty`, `missing-core`, `missing-imgproc`, `zero-byte`, `missing-op`,
 `forbidden-module`, and `unreadable-shared` without downloading OpenCV.
 `python tools/measure_opencv.py decide docs/opencv-spike-evidence.json`
 prints `no-go` unless both release targets have one clean sdk-minimal
 static measurement and one clean shared measurement, with no unknowns.
+Each must explicitly report an empty forbidden module list and no public
+OpenCV headers. File detection alone cannot establish linkage or approval.
 License text is classified as Apache-2.0, BSD-3-Clause, LGPL, GPL,
 proprietary, unknown, or not-a-notice. A cascade XML whose name contains
 "license" is not a notice.

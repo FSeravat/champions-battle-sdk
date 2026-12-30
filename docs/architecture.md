@@ -57,14 +57,18 @@ introduces no runtime API or serializer dependency.
 ## Recording a decision
 
 Copy the [ADR template](adr-template.md) into this directory using the next
-unused number, for example `007-frame-ownership.md`. Replace the prompts,
+unused number in both the filename and title. Reserve 001 for this guide.
+Replace the prompts,
 explain inapplicable sections and submit the proposal for review. Keep the
 status Proposed while required evidence or approvals are missing. Record
 Accepted or Rejected with the review outcome. When replacing an accepted
 decision, mark it Superseded and link the two records in both directions.
 
-The structure check requires nonempty template sections and resolves local
-file links. Reviewers verify the evidence and approvals in each new record.
+The structure check rejects reused numbers and mismatched titles, requires
+nonempty template sections and resolves local file links. Reviewers verify
+the evidence and approvals in each new record. Older links to the second
+003 and 009 refer to [dependency resolution](011-dependencies.md) and
+[ONNX Runtime](012-onnx-runtime.md) respectively.
 
 ## Verification
 

@@ -1,0 +1,166 @@
+{
+  "host": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.9 (tags/v3.13.9:8183fa5, Oct 14 2025, 14:09:13) [MSC v.1944 64 bit (AMD64)]",
+  "python_archive": "https://api.nuget.org/v3-flatcontainer/python/3.13.9/python.3.13.9.nupkg",
+  "python_sha256": "ea7541c98f77b6f344460b88db6e677573069979bcbf0ba18747cc2c125aba25",
+  "sqlite_source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+  "qt": "6.9.3",
+  "ffmpeg": [
+    "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+    "built with gcc 14.2.0 (Rev1, Built by MSYS2 project)",
+    "configuration: --enable-gpl --enable-version3 --enable-static --disable-w32threads --disable-autodetect --enable-fontconfig --enable-iconv --enable-gnutls --enable-libxml2 --enable-gmp --enable-bzlib --enable-lzma --enable-zlib --enable-libsrt --enable-libssh --enable-libzmq --enable-avisynth --enable-sdl2 --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxvid --enable-libaom --enable-libopenjpeg --enable-libvpx --enable-mediafoundation --enable-libass --enable-libfreetype --enable-libfribidi --enable-libharfbuzz --enable-libvidstab --enable-libvmaf --enable-libzimg --enable-amf --enable-cuda-llvm --enable-cuvid --enable-dxva2 --enable-d3d11va --enable-d3d12va --enable-ffnvcodec --enable-libvpl --enable-nvdec --enable-nvenc --enable-vaapi --enable-libgme --enable-libopenmpt --enable-libopencore-amrwb --enable-libmp3lame --enable-libtheora --enable-libvo-amrwbenc --enable-libgsm --enable-libopencore-amrnb --enable-libopus --enable-libspeex --enable-libvorbis --enable-librubberband"
+  ],
+  "opencv_ffmpeg_config_string": "--enable-cross-compile --arch=x86_64 --target-os=mingw32 --cross-prefix=x86_64-w64-mingw32- --pkg-config=pkg-config --enable-static --enable-avresample --enable-w32threads --enable-libopenh264 --enable-libvpx --disable-filters --disable-bsfs --disable-programs --disable-debug --disable-cuda --disable-cuvid --disable-nvenc --enable-libaom --prefix=/build/ffmpeg_x86_64/install",
+  "binary_and_notice_sha256": {
+    "python.exe": "08a64dc73ac3e3776b49f0097c6306bdb9c8f7990a037065213324d328467bf5",
+    "LICENSE.txt": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120",
+    "sqlite3.dll": "a8236fc65f202eb8a98bd4397b39cfaacc2771ff4d765acadef0abf91492dcd3",
+    "ffmpeg-win-x86_64-v7.1.exe": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+    "opencv_videoio_ffmpeg4110_64.dll": "f0460320ac08c074bdf6d5a19f5c13d204e585e85030fdd40e20a3c0b3adeb67",
+    "cv2.pyd": "cb94fb2b0224b1ea1dffef2e69ed56467df2c57f00b8ce88c89ff76a08b39d00",
+    "qwindows.dll": "c9b9c923abc511e4c706222eab61b2020a3b2969a004b88d25731ccbb8975a9c",
+    "Qt6Core.dll": "f0fa052b2ec93daefd1ef1859fa041a075e9a26c58404cc48fb0080a2b0f8fdf",
+    "Qt6Widgets.dll": "a02e68baf0053aae6370ae0f628b0341a71ca061b90a552357e7179679aa08ca",
+    "Qt6Gui.dll": "6f535eb1e9ebcb8130d4aa98a4fa2bd4db4b5afc56c0d1c23a4f75dcc9589dbd"
+  },
+  "wheels": [
+    {
+      "file": "attrs-26.1.0-py3-none-any.whl",
+      "source": "https://pypi.org/project/attrs/26.1.0/#files",
+      "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+      "notices": [
+        "attrs-26.1.0.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "colorama-0.4.6-py2.py3-none-any.whl",
+      "source": "https://pypi.org/project/colorama/0.4.6/#files",
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "notices": [
+        "colorama-0.4.6.dist-info/licenses/LICENSE.txt"
+      ]
+    },
+    {
+      "file": "imageio_ffmpeg-0.6.0-py3-none-win_amd64.whl",
+      "source": "https://pypi.org/project/imageio-ffmpeg/0.6.0/#files",
+      "sha256": "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a",
+      "notices": [
+        "imageio_ffmpeg-0.6.0.dist-info/LICENSE"
+      ]
+    },
+    {
+      "file": "iniconfig-2.3.1-py3-none-any.whl",
+      "source": "https://pypi.org/project/iniconfig/2.3.1/#files",
+      "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+      "notices": [
+        "iniconfig-2.3.1.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "jsonschema-4.25.1-py3-none-any.whl",
+      "source": "https://pypi.org/project/jsonschema/4.25.1/#files",
+      "sha256": "3fba0169e345c7175110351d456342c364814cfcf3b964ba4587f22915230a63",
+      "notices": [
+        "jsonschema-4.25.1.dist-info/licenses/COPYING"
+      ]
+    },
+    {
+      "file": "jsonschema_specifications-2025.9.1-py3-none-any.whl",
+      "source": "https://pypi.org/project/jsonschema-specifications/2025.9.1/#files",
+      "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe",
+      "notices": [
+        "jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING"
+      ]
+    },
+    {
+      "file": "numpy-2.2.6-cp313-cp313-win_amd64.whl",
+      "source": "https://pypi.org/project/numpy/2.2.6/#files",
+      "sha256": "b0544343a702fa80c95ad5d3d608ea3599dd54d4632df855e4c8d24eb6ecfa1c",
+      "notices": [
+        "numpy/ma/LICENSE",
+        "numpy/random/LICENSE.md",
+        "numpy/_core/include/numpy/random/LICENSE.txt",
+        "numpy-2.2.6.dist-info/LICENSE.txt"
+      ]
+    },
+    {
+      "file": "opencv_python_headless-4.11.0.86-cp37-abi3-win_amd64.whl",
+      "source": "https://pypi.org/project/opencv-python-headless/4.11.0.86/#files",
+      "sha256": "6c304df9caa7a6a5710b91709dd4786bf20a74d57672b3c31f7033cc638174ca",
+      "notices": [
+        "cv2/LICENSE-3RD-PARTY.txt",
+        "cv2/LICENSE.txt",
+        "opencv_python_headless-4.11.0.86.dist-info/LICENSE-3RD-PARTY.txt",
+        "opencv_python_headless-4.11.0.86.dist-info/LICENSE.txt"
+      ]
+    },
+    {
+      "file": "packaging-26.4-py3-none-any.whl",
+      "source": "https://pypi.org/project/packaging/26.4/#files",
+      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "notices": [
+        "packaging-26.4.dist-info/licenses/LICENSE",
+        "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+        "packaging-26.4.dist-info/licenses/LICENSE.BSD"
+      ]
+    },
+    {
+      "file": "pluggy-1.7.0-py3-none-any.whl",
+      "source": "https://pypi.org/project/pluggy/1.7.0/#files",
+      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+      "notices": [
+        "pluggy-1.7.0.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "pygments-2.21.1-py3-none-any.whl",
+      "source": "https://pypi.org/project/Pygments/2.21.1/#files",
+      "sha256": "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6",
+      "notices": [
+        "pygments-2.21.1.dist-info/licenses/AUTHORS",
+        "pygments-2.21.1.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "pyside6_essentials-6.9.3-cp39-abi3-win_amd64.whl",
+      "source": "https://pypi.org/project/PySide6_Essentials/6.9.3/#files",
+      "sha256": "21f98077c135864473089e59a6a0bd828e64c6644b3dd7267b102da4a2ee8f21",
+      "notices": [
+        "pyside6_essentials-6.9.3.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
+      ]
+    },
+    {
+      "file": "pytest-8.4.2-py3-none-any.whl",
+      "source": "https://pypi.org/project/pytest/8.4.2/#files",
+      "sha256": "872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79",
+      "notices": [
+        "pytest-8.4.2.dist-info/licenses/AUTHORS",
+        "pytest-8.4.2.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "referencing-0.37.0-py3-none-any.whl",
+      "source": "https://pypi.org/project/referencing/0.37.0/#files",
+      "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
+      "notices": [
+        "referencing-0.37.0.dist-info/licenses/COPYING"
+      ]
+    },
+    {
+      "file": "rpds_py-2026.12.2-cp313-cp313-win_amd64.whl",
+      "source": "https://pypi.org/project/rpds-py/2026.12.2/#files",
+      "sha256": "2bf8492dd919de30588bf6403a023f81368d2eee63c5bdd75355ee5feb4a48ad",
+      "notices": [
+        "rpds_py-2026.12.2.dist-info/licenses/LICENSE"
+      ]
+    },
+    {
+      "file": "shiboken6-6.9.3-cp39-abi3-win_amd64.whl",
+      "source": "https://pypi.org/project/shiboken6/6.9.3/#files",
+      "sha256": "f1498176d2d5bcade7d662e1fc5143980fb008b6c78b966289d29a4ae86cd0c6",
+      "notices": [
+        "shiboken6-6.9.3.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
+      ]
+    }
+  ]
+}

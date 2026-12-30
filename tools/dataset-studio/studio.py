@@ -70,7 +70,8 @@ def main():
     commands.add_parser("launch", help="Start the headless scaffold")
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
-    for action in ("create", "open", "duplicate", "migrate", "save-progress"):
+    for action in ("create", "open", "duplicate", "migrate", "save-progress",
+                   "probe", "import", "relocate"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -79,6 +80,18 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action in ("probe", "import", "relocate"):
+            command.add_argument("--media-root", type=Path, required=True)
+            if action == "relocate":
+                command.add_argument("source_id")
+                command.add_argument("path")
+            else:
+                command.add_argument("paths", nargs="+")
+            if action == "import":
+                command.add_argument("--origin", choices=("recording", "synthetic"), required=True)
+                command.add_argument("--created", required=True)
+                command.add_argument("--retain-decision", required=True)
+                command.add_argument("--expires", required=True)
         elif action == "save-progress":
             command.add_argument("project_id")
             command.add_argument("revision", type=int)

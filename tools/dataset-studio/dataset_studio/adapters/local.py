@@ -6,6 +6,7 @@ from pathlib import Path
 import stat
 
 from dataset_studio.domain.project import WorkspaceError, relative_path, require
+from dataset_studio.domain.video import VideoError
 
 CHECKOUT = Path(__file__).resolve().parents[4]
 UNSAFE = "Select an existing local directory outside the checkout without links."
@@ -43,16 +44,33 @@ class LocalMedia:
     def __init__(self, root):
         self.root = directory(root)
 
-    def available(self, relative):
+    def _file(self, relative):
         relative_path(relative)
         path = directory(self.root)
+        for part in relative.split("/"):
+            path = path / part
+            regular = plain_file(path)
+        if not regular:
+            raise FileNotFoundError
+        return path
+
+    def available(self, relative):
         try:
-            for part in relative.split("/"):
-                path = path / part
-                regular = plain_file(path)
-            return regular
+            self._file(relative)
+            return True
         except OSError:
             return False
+
+    @contextmanager
+    def open_video(self, relative):
+        path = self._file(relative)
+        with path.open("rb", buffering=0) as stream:
+            before = os.fstat(stream.fileno())
+            yield stream
+            after = self._file(relative).stat()
+            if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                    or before.st_mtime_ns != after.st_mtime_ns):
+                raise VideoError("changed")
 
 
 def exists(path):

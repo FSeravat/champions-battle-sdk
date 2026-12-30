@@ -9,6 +9,13 @@ covers dependency isolation, candidate evaluation priorities and external
 provisioning for Windows x64. Decoder selection, exact builds, feasibility
 and license sign-off, installer format and redistribution remain open.
 
+On 2026-12-30 Felipe Costa Tavares approved metadata-only registration
+and relocation for [FCT-282](https://linear.app/felipe-tavares-consulting/issue/FCT-282).
+This amendment covers the internal Python standard-library adapter only.
+Frame extraction in [FCT-283](https://linear.app/felipe-tavares-consulting/issue/FCT-283)
+still requires independent timing evidence and build-specific feasibility
+and license approval.
+
 ## Context
 
 [ADR 014](014-dataset-studio.md) defines an offline development tool.
@@ -40,12 +47,18 @@ instructions for missing or mismatched prerequisites. Never fetch on launch.
 | PySide6-Essentials and shiboken6 6.9.3 | Desktop Widgets only. Verify DPI, image interaction and exact Qt plugin set |
 | jsonschema 4.25.1 | Local validation only. Verify offline schema registry and cross-record checks |
 | pytest 8.4.2 | Studio development tests only. Keep SDK checks on unittest |
-| FFmpeg 7.1 CLI | Evaluation only. Reject delivery of the tested Gyan build. Require independent timing evidence and an approved external build before enabling import |
+| FFmpeg 7.1 CLI | Evaluation only. Reject delivery of the tested Gyan build. Require independent timing evidence and an approved external build before enabling frame extraction |
 | opencv-python-headless 4.11.0.86 | Defer, including NumPy and the bundled decoder. Revisit only for measured image-processing needs |
 
-Require an explicit executable path and verify decoder identity, flags and
-codec support before starting a restricted worker. Deny network and
-secondary file access. An unavailable decoder blocks ingestion only.
+Allow the [local video service](dataset-studio-video.md) to probe headers,
+register sources and verify relocation by digest without a decoder.
+Record `metadata_only` capability. Registration provides no assurance of
+payload integrity, playback or frame timing.
+
+For frame extraction, require an explicit executable path and verify
+decoder identity, flags and codec support before starting a restricted
+worker. Deny network and secondary file access. An unavailable decoder
+blocks frame extraction.
 Keep frame editing, validation and export usable offline.
 
 [FCT-303](https://linear.app/felipe-tavares-consulting/issue/FCT-303)

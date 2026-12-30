@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 import studio
+from test_videos import movie
 
 # Install the hook before the entry point imports anything. A package installer
 # or external downloader must not be needed even for first-time setup.
@@ -87,6 +88,27 @@ class StudioSmoke(unittest.TestCase):
         sentinel.touch()
         self.assertIn("exists", self.command(self.base, "setup", self.env, expected=2))
         self.assertEqual(list(self.env.iterdir()), [sentinel])
+
+    def test_video_commands_offline(self):
+        self.command(self.base, "setup", self.env)
+        project = self.checkout.parent / "project"
+        media = self.checkout.parent / "media"
+        project.mkdir()
+        media.mkdir()
+        (media / "private.mp4").write_bytes(movie())
+        self.command(self.python, "project", "create", project, "Review")
+        arguments = [project, "--media-root", media, "private.mp4", "missing.mp4"]
+        output = self.command(self.python, "project", "probe", *arguments, expected=1)
+        self.assertNotIn("private", output)
+        report = json.loads(output)
+        self.assertEqual(report["sources"], 0)
+        self.assertEqual([r["status"] for r in report["results"]], ["probed", "missing"])
+        blocked = self.command(self.python, "project", "import", *arguments,
+                               "--origin", "synthetic", "--created", "2026-12-30",
+                               "--retain-decision", "synthetic-test", "--expires", "never",
+                               expected=1)
+        self.assertIn("pending approval", blocked)
+        self.assertNotIn("private", blocked)
 
     def test_require_provisioned_environment_and_current_lock(self):
         self.assertIn("Run setup", self.command(self.base, "launch", expected=2))

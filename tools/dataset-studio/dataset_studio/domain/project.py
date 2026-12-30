@@ -6,6 +6,8 @@ import ntpath
 from pathlib import PureWindowsPath
 import re
 
+from dataset_studio.domain.video import MATRIX
+
 SCHEMA = "0.1.0"
 FORMAT = 2
 
@@ -67,6 +69,19 @@ def source_record(source):
         calendar_day(rights["expires"])
 
 
+def video_record(video):
+    fields(video, "container codec stream width height duration_ms time_base decoder")
+    require(video["codec"] in MATRIX[video["container"]])
+    require(video["decoder"] == "metadata_only")
+    integer(video["stream"])
+    for key in ("width", "height", "duration_ms"):
+        integer(video[key], 1)
+    base = video["time_base"]
+    require(isinstance(base, list) and len(base) == 2)
+    for part in base:
+        integer(part, 1)
+
+
 def annotation_record(item, frames):
     fields(item, "schema_version sample_id revision frame_id box category_id language "
                  "layout_id review reason type type_version payload")
@@ -111,7 +126,11 @@ def validate(project, version=FORMAT):
     """Storage invariants only. This grants no permission to use or export media."""
     try:
         common = "format name snapshot paths"
-        fields(project, common if version == 1 else common + " progress jobs")
+        if version != 1:
+            common += " progress jobs"
+            if "videos" in project:
+                common += " videos"
+        fields(project, common)
         require(type(project["format"]) is int and project["format"] == version)
         require(isinstance(project["name"], str) and project["name"].strip())
         snapshot = project["snapshot"]
@@ -128,6 +147,10 @@ def validate(project, version=FORMAT):
         for key, source in sources.items():
             source_record(source)
             relative_path(project["paths"][key])
+        videos = project.get("videos", {})
+        require(isinstance(videos, dict) and videos.keys() <= sources.keys())
+        for video in videos.values():
+            video_record(video)
         positions = set()
         for frame in frames.values():
             fields(frame, "frame_id source_id sequence_id stream index time_ms width height duplicate_group")

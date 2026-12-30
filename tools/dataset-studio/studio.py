@@ -27,7 +27,10 @@ def prerequisites():
     if not sys.flags.isolated or not sys.dont_write_bytecode:
         raise ValueError("Run Python with -I -B as shown in README.md.")
     # No wheel builds have feasibility and license approval yet.
-    if json.loads(LOCK.read_text(encoding="utf-8")) != {"runtime": [], "development": []}:
+    external = {"ffmpeg-win-x86_64-v7.1.exe":
+                "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3"}
+    if json.loads(LOCK.read_text(encoding="utf-8")) != {
+            "runtime": [], "development": [], "external": external}:
         raise ValueError("Unsupported dependencies. Restore the reviewed Studio lock.")
     base = Path(sys.base_prefix)
     return {
@@ -72,7 +75,7 @@ def main():
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
-                   "probe", "import", "relocate"):
+                   "probe", "import", "relocate", "extract"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -81,6 +84,15 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action == "extract":
+            command.add_argument("source_id")
+            command.add_argument("job_id")
+            command.add_argument("--media-root", type=Path, required=True)
+            command.add_argument("--ffmpeg", type=Path, required=True)
+            command.add_argument("--quota-bytes", type=int, required=True)
+            sampling = command.add_mutually_exclusive_group(required=True)
+            sampling.add_argument("--interval-ms", type=int)
+            sampling.add_argument("--timestamps-ms", type=int, nargs="+")
         elif action in ("probe", "import", "relocate"):
             command.add_argument("--media-root", type=Path, required=True)
             if action == "relocate":

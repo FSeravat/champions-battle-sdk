@@ -23,12 +23,12 @@ def box(name, payload):
     return struct.pack(">I4s", 8 + len(payload), name) + payload
 
 
-def movie(codec=b"avc1", brand=b"isom", edits=b""):
+def movie(codec=b"avc1", brand=b"isom", edits=b"", tables=b""):
     handler = box(b"hdlr", bytes(8) + b"vide")
     timing = box(b"mdhd", bytes(12) + struct.pack(">II", 12800, 32000))
     entry = box(codec, bytes(7) + b"\1" + bytes(16) + struct.pack(">HH", 128, 64))
     single = struct.pack(">II", 0, 1)
-    desc = box(b"stbl", box(b"stsd", single + entry))
+    desc = box(b"stbl", box(b"stsd", single + entry) + tables)
     local = box(b"dinf", box(b"dref", single + box(b"url ", bytes(3) + b"\1")))
     track = box(b"trak", edits + box(b"mdia", handler + timing + box(b"minf", local + desc)))
     audio = box(b"trak", box(b"mdia", box(b"hdlr", bytes(8) + b"soun")))

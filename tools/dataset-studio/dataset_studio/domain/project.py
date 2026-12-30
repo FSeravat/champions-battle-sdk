@@ -72,7 +72,7 @@ def source_record(source):
 def video_record(video):
     fields(video, "container codec stream width height duration_ms time_base decoder")
     require(video["codec"] in MATRIX[video["container"]])
-    require(video["decoder"] == "metadata_only")
+    require(video["decoder"] == ("mov-rgb24-v1" if video["codec"] == "rgb24" else "metadata_only"))
     integer(video["stream"])
     for key in ("width", "height", "duration_ms"):
         integer(video[key], 1)

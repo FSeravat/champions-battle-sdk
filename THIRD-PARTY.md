@@ -101,8 +101,9 @@ rendered pixels, model files or libraries are distributed.
 
 ## Dataset Studio candidates (FCT-277)
 
-**Windows x64 experiment only, 2026-12-30. Adoption and redistribution on
-hold for every row.** The [decision matrix](tools/dataset-studio/docs/feasibility.md)
+**Windows x64 experiment, 2026-12-30. Redistribution remains on hold.**
+The local FFmpeg exception below covers no Python package.
+The [decision matrix](tools/dataset-studio/docs/feasibility.md)
 records the owner questions. The [build inventory](tools/dataset-studio/docs/candidate-builds.json)
 identifies the unmodified NuGet archive, each PyPI wheel, SHA-256 digests,
 notice paths and decoder configurations. The Python archive's notice is
@@ -145,6 +146,15 @@ Review signing, installer and end-user terms. Otherwise obtain an applicable
 commercial grant or review the entire combination for GPL compliance.
 
 ### Studio decoder binaries
+
+On 2026-12-30 Felipe Costa Tavares approved local offline development
+with the separately provided Gyan 7.1 essentials Windows x64 executable
+(`sha256:2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3`)
+for MP4 H.264 and HEVC extraction only. See
+[ADR 015](docs/015-studio-packaging.md), the
+[dependency lock](tools/dataset-studio/dependencies.lock.json) and
+[timing evidence](docs/dataset-studio-extraction.md). No shared cache,
+packaging, redistribution or SDK use is approved.
 
 | Binary | Evidence and disposition |
 | --- | --- |

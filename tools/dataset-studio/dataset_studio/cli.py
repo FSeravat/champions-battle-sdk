@@ -1,13 +1,45 @@
 """Headless entry point. Keep desktop dependencies out of this module."""
 
 import json
+import signal
 import sys
 
 from dataset_studio.adapters.headers import HeaderProbe
+from dataset_studio.adapters.ffmpeg import FFmpeg
+from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, require
+from dataset_studio.services.extraction import Extraction
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace
+
+
+def extract(workspace, args):
+    worker = Extraction(workspace, LocalMedia(args.media_root), FFmpeg(args.ffmpeg),
+                        FrameCache(args.directory))
+    stopped = False
+    last_percent = -1
+
+    def cancel(*_):
+        nonlocal stopped
+        stopped = True
+
+    def report(event):
+        nonlocal last_percent
+        if event["phase"] == "verify":
+            percent = 100 * event["bytes_read"] // event["total_bytes"]
+            if percent == last_percent:
+                return
+            last_percent = percent
+        print(json.dumps(event), file=sys.stderr, flush=True)
+
+    previous = signal.signal(signal.SIGINT, cancel)
+    try:
+        return worker.run(args.source_id, args.job_id, quota=args.quota_bytes,
+                          interval_ms=args.interval_ms, timestamps_ms=args.timestamps_ms,
+                          progress=report, cancelled=lambda: stopped)
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def main(args):
@@ -20,6 +52,9 @@ def main(args):
             project = workspace.duplicate(LocalStore(args.destination))
         elif args.action == "migrate":
             project = workspace.migrate()
+        elif args.action == "extract":
+            project, result = extract(workspace, args)
+            results = [result]
         elif args.action in ("probe", "import", "relocate"):
             videos = Videos(workspace, LocalMedia(args.media_root), HeaderProbe())
             if args.action == "probe":
@@ -49,7 +84,7 @@ def main(args):
         if results is not None:
             report["results"] = results
         print(json.dumps(report))
-        if results and any(item["status"] not in ("probed", "imported", "duplicate")
+        if results and any(item["status"] not in ("probed", "imported", "duplicate", "completed")
                            for item in results):
             return 1
         return 0

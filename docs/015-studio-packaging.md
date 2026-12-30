@@ -6,15 +6,20 @@ Accepted on 2026-12-30 by Felipe Costa Tavares (owner and reviewer) in the
 [FCT-278](https://linear.app/felipe-tavares-consulting/issue/FCT-278) discussion.
 The [decision recorded in PR #46](https://github.com/FSeravat/champions-battle-sdk/pull/46)
 covers dependency isolation, candidate evaluation priorities and external
-provisioning for Windows x64. Decoder selection, exact builds, feasibility
-and license sign-off, installer format and redistribution remain open.
+provisioning for Windows x64. Installer format, redistribution and builds
+outside the limited approval below remain open.
 
 On 2026-12-30 Felipe Costa Tavares approved metadata-only registration
 and relocation for [FCT-282](https://linear.app/felipe-tavares-consulting/issue/FCT-282).
 This amendment covers the internal Python standard-library adapter only.
-Frame extraction in [FCT-283](https://linear.app/felipe-tavares-consulting/issue/FCT-283)
-still requires independent timing evidence and build-specific feasibility
-and license approval.
+
+On 2026-12-30 Felipe Costa Tavares approved the external Gyan FFmpeg 7.1
+essentials Windows x64 executable for local offline development in
+[FCT-283](https://linear.app/felipe-tavares-consulting/issue/FCT-283).
+The [inventory](../THIRD-PARTY.md#studio-decoder-binaries) identifies the
+exact build and scope. The [MP4 checks](dataset-studio-extraction.md)
+verify independent presentation times and pixel equivalence for H.264
+and HEVC. No redistribution, installer or SDK use is approved.
 
 On 2026-12-30 Felipe Costa Tavares approved native Windows controls via
 the CPython standard library's `ctypes` for the
@@ -54,7 +59,7 @@ instructions for missing or mismatched prerequisites. Never fetch on launch.
 | PySide6-Essentials and shiboken6 6.9.3 | Desktop Widgets only. Verify DPI, image interaction and exact Qt plugin set |
 | jsonschema 4.25.1 | Local validation only. Verify offline schema registry and cross-record checks |
 | pytest 8.4.2 | Studio development tests only. Keep SDK checks on unittest |
-| FFmpeg 7.1 CLI | Evaluation only. Reject delivery of the tested Gyan build. Require independent timing evidence and an approved external build before enabling frame extraction |
+| FFmpeg 7.1 CLI | Allow only the locked Gyan executable supplied separately for local MP4 extraction on Windows x64. Reject delivery of the executable or its wheel. |
 | opencv-python-headless 4.11.0.86 | Defer, including NumPy and the bundled decoder. Revisit only for measured image-processing needs |
 
 Allow the [local video service](dataset-studio-video.md) to probe headers,

@@ -63,14 +63,23 @@ class LocalMedia:
 
     @contextmanager
     def open_video(self, relative):
+        with self.open_checked(relative) as (stream, _):
+            yield stream
+
+    @contextmanager
+    def open_checked(self, relative):
         path = self._file(relative)
         with path.open("rb", buffering=0) as stream:
             before = os.fstat(stream.fileno())
-            yield stream
-            after = self._file(relative).stat()
-            if (not os.path.samestat(before, after) or before.st_size != after.st_size
-                    or before.st_mtime_ns != after.st_mtime_ns):
-                raise VideoError("changed")
+
+            def unchanged():
+                after = self._file(relative).stat()
+                if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                        or before.st_mtime_ns != after.st_mtime_ns):
+                    raise VideoError("changed")
+
+            yield stream, unchanged
+            unchanged()
 
 
 def exists(path):

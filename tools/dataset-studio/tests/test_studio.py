@@ -135,7 +135,13 @@ class StudioSmoke(unittest.TestCase):
         lock = self.tool / studio.LOCK.name
         lock.write_bytes(lock.read_bytes() + b"\n")
         self.assertIn("changed", self.command(self.python, "launch", expected=2))
-        lock.write_text(json.dumps({"runtime": [], "development": ["unapproved"]}))
+        changed = json.loads(lock.read_bytes())
+        changed["development"] = ["unapproved"]
+        lock.write_text(json.dumps(changed))
+        self.assertIn("Unsupported", self.command(self.base, "setup", self.env, expected=2))
+        changed["development"] = []
+        changed["external"] = {}
+        lock.write_text(json.dumps(changed))
         self.assertIn("Unsupported", self.command(self.base, "setup", self.env, expected=2))
 
     def test_reject_changed_environment(self):

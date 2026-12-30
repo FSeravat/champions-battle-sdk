@@ -7,7 +7,9 @@ to manage local projects and resume progress. Use the headless
 save progress, duplicate and migrate local workspaces. Use the
 [video commands](../../docs/dataset-studio-video.md) to inspect headers,
 register local videos and update their locations after a move.
-There is no frame decoder or installer yet.
+Use [project extract](../../docs/dataset-studio-extraction.md) for local
+MP4 H.264 and HEVC with the approved external executable. There is no
+installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.
 
@@ -66,10 +68,11 @@ the old environment after verifying the replacement. Keep data separate.
 ## Dependency lock and refresh
 
 [dependencies.lock.json](dependencies.lock.json) locks runtime and
-development packages separately. Both sets are deliberately empty. The
-[feasibility probe](docs/feasibility.md) documents candidates only.
-Neither setup nor tests use its packages. A nonempty or malformed lock
-blocks provisioning. No installer or resolver runs.
+development packages separately. Both package sets are empty. The external
+section pins one optional FFmpeg executable by digest. Only MP4 extraction
+requires its explicit path. Setup, launch and ordinary tests never locate,
+download or install it. Changes to any lock section invalidate an existing
+environment. Repeat setup in a fresh directory after updating the checkout.
 
 For a refresh, record feasibility and [license approval](../../LICENSE-REVIEW.md)
 for each exact Windows build and transitive artifact, including scope,

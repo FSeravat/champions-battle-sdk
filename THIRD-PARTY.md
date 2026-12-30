@@ -1,10 +1,9 @@
 # Third-party dependency and asset inventory
 
-On 2026-12-29, `git ls-tree -r --name-only 4456ce1` listed only
-`LICENSE-REVIEW.md` and `README.md`. Neither declares an integrated dependency
-or includes an asset. There were no manifests, build scripts, CI workflows,
-or packages in that tree. This review covers tracked files only. No Windows
-x64 or Android ARM64 package was available to inspect.
+The [Milestone 1 audit](docs/m01-audit.md) reviewed tracked inputs at
+`a4e6cb0`, including the [manifest](vcpkg.json), native build, test fixtures
+and standalone probes. No Windows x64 or Android ARM64 release package was
+available for a binary or transitive notice review.
 
 ## Current contents
 
@@ -15,9 +14,9 @@ x64 or Android ARM64 package was available to inspect.
 | Optional native tests | [GoogleTest 1.17.0#1](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/gtest/portfile.cmake), source digest and patches in the pinned port | [BSD-3-Clause](https://github.com/google/googletest/blob/v1.17.0/LICENSE) | No SDK redistribution. Retain notices, conditions and disclaimer if redistributed. No endorsement without permission. | Test evaluation only, approval pending |
 | GoogleTest build helpers | [vcpkg-cmake 2024-04-23](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/vcpkg-cmake/vcpkg.json) and [vcpkg-cmake-config 2024-05-23](https://github.com/microsoft/vcpkg/blob/ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0/ports/vcpkg-cmake-config/vcpkg.json) | MIT | Host tools only, nothing bundled | Approval pending |
 | Development checks only | PyPI clang-format and clang-tidy 18.1.8 ([pins](tests/requirements-quality.txt)) | Wheel metadata reports Apache 2.0 | Nothing bundled, redistribution review pending | No distribution approval claimed |
-| Models and weights | None present | N/A | Nothing bundled | None requested |
+| Third-party models and weights | None present. The ONNX probe generates synthetic weights locally. | N/A | Nothing bundled | None requested |
 | Recognition templates and reference images | None present | N/A | Nothing bundled | None requested |
-| Datasets and test media | None present | N/A | Nothing bundled | None requested |
+| Datasets and test media | No third-party data or gameplay media. [Event examples](fixtures/events/README.md) revision 1 are original synthetic JSON. | SDK review pending | Repository tests and documentation only | No gameplay clearance inferred |
 
 N/A means the category is empty. For an identified item with missing
 evidence, record **unknown** and keep redistribution on hold. The
@@ -62,7 +61,7 @@ Carotene notice beside `libtegra_hal.a`.
 ## Candidate dependency: ONNX Runtime
 
 **ONNX Runtime 1.22.0, evaluation only, redistribution on hold.**
-The [spike](docs/009-onnx-runtime.md) uses unmodified CPU binaries from
+The [spike](docs/012-onnx-runtime.md) uses unmodified CPU binaries from
 [NuGet](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.22.0)
 on Windows x64 and [Maven Central](https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/)
 on Android ARM64. See the [archive and library digests](docs/onnx-spike-evidence.json).
@@ -72,12 +71,14 @@ Retain copyright and permission notices. Verify the transitive notices,
 compiler runtime terms and exact package contents per target before approval.
 
 The local generator uses [ONNX 1.20.1](https://pypi.org/project/onnx/1.20.1/)
-(wheel metadata reports Apache-2.0) and NumPy for synthetic inputs and weights.
+(wheel metadata reports Apache-2.0) and [NumPy 2.6.0](https://pypi.org/project/numpy/2.6.0/)
+for synthetic inputs and weights. NumPy wheel terms and bundled notices
+remain unverified. No redistribution is approved.
 No training data, third-party model, generated header, tool or runtime ships.
 
 ## Candidate OCR models
 
-[ADR 010](docs/010-ocr-models.md) evaluates two unmodified recognition
+[ADR 013](docs/013-ocr-models.md) evaluates two unmodified recognition
 graphs with embedded character dictionaries from SWHL/RapidOCR revision
 `1cfba2e90fc938db55889873735088de210cc173` on both CPU targets.
 
@@ -93,7 +94,7 @@ license copies. The previous ONNX Runtime restrictions still apply.
 
 The local generator uses unmodified [Pillow 12.2.0](https://pypi.org/project/pillow/12.2.0/)
 (wheel metadata reports MIT-CMU) and installed Windows fonts Arial Bold
-and Yu Gothic Bold (digests in ADR 010).
+and Yu Gothic Bold (digests in ADR 013).
 Font redistribution rights and renderer dependency notices remain unreviewed.
 Only original synthetic strings, code and measurements are tracked. No fonts,
 rendered pixels, model files or libraries are distributed.

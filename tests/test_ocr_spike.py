@@ -15,7 +15,7 @@ class OcrSpikeTests(unittest.TestCase):
         self.run_data = self.report["records"][0]["probe"]
 
     def test_published_comparison(self):
-        adr = (DOCS / "010-ocr-models.md").read_text(encoding="utf8")
+        adr = (DOCS / "013-ocr-models.md").read_text(encoding="utf8")
         self.assertEqual(self.report["crops_sha256"], CROPS)
         labels = [(case["id"], case["expected"]) for case in self.report["labels"]]
         self.assertEqual(labels, list(CASES.items()))

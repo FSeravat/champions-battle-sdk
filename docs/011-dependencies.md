@@ -1,4 +1,4 @@
-# ADR 003 - Pin native dependency resolution
+# ADR 011 - Pin native dependency resolution
 
 ## Approval status
 

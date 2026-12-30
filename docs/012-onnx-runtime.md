@@ -1,4 +1,4 @@
-# ADR 009 - Offline ONNX Runtime inference on Windows and Android
+# ADR 012 - Offline ONNX Runtime inference on Windows and Android
 
 ## Approval status
 

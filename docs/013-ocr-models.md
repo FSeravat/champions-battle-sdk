@@ -1,4 +1,4 @@
-# ADR 010 - Offline PP-OCR recognition comparison
+# ADR 013 - Offline PP-OCR recognition comparison
 
 ## Approval status
 
@@ -8,7 +8,7 @@ approval. Owner review, fixture review and physical device results are pending.
 ## Context
 
 [ADR 001](architecture.md) and the [offline pipeline](003-offline-pipeline.md)
-place OCR behind a shared private interface. The [runtime experiment](009-onnx-runtime.md)
+place OCR behind a shared private interface. The [runtime experiment](012-onnx-runtime.md)
 tested a small synthetic graph. Can the same CPU runtime execute real line
 recognizers, and what information survives recognition? This spike starts
 with a known crop. Detection, layout selection and interpretation are outside
@@ -89,7 +89,7 @@ uses the selection baseline. Warm p50 and p95 use nearest ranks 10 and 19
 of one ordered pass over all 20 strips including blank. The steady clock
 covers synchronous Run and output allocation, excluding preprocessing,
 decoding and destruction. Peak process memory after sampling uses the
-[same counters](../tests/ort_probe.hpp) as ADR 009. Add the runtime library
+[same counters](../tests/ort_probe.hpp) as ADR 012. Add the runtime library
 (12,418,080 bytes Windows or 18,214,224 Android) to the graph for raw
 payload size. Package overhead and incremental SDK memory are unknown.
 
@@ -126,7 +126,7 @@ incompatible runs, invalid observations and nonpositive samples with
 
 From the repository root use an x64 MSVC developer PowerShell, Python
 3.12+ (tested with 3.14), and a disposable environment. Stage and verify
-the [ADR 009 archives](009-onnx-runtime.md#evidence) in build/ort and
+the [ADR 012 archives](012-onnx-runtime.md#evidence) in build/ort and
 extract the headers and libraries as there. Set ANDROID_NDK_HOME to r27c
 and put adb on PATH. Downloads are setup only. Stop on any failure.
 

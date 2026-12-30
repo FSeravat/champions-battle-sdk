@@ -63,6 +63,14 @@ def check(root):
     document = guide.read_text(encoding="utf8")
     template = guide.with_name("adr-template.md")
     check_adr(template, "ADR template")
+    numbers = {"001": guide}
+    for record in sorted(guide.parent.glob("[0-9][0-9][0-9]-*.md")):
+        number = record.name[:3]
+        if number in numbers:
+            raise ValueError(f"Duplicate ADR {number}: {numbers[number]} and {record}")
+        numbers[number] = record
+    check_adr(guide.with_name("011-dependencies.md"), "ADR 011")
+    check_adr(guide.with_name("007-json-events.md"), "ADR 007")
     pipeline = guide.with_name("003-offline-pipeline.md")
     check_adr(pipeline, "ADR 003")
     api = guide.with_name("002-public-api.md")
@@ -105,12 +113,12 @@ def check(root):
         "Linking", "Packaging size", "Image operations", "ABI and runtime",
         "License notices", "Go or no-go",
     ))
-    onnx = guide.with_name("009-onnx-runtime.md")
-    check_topics(check_adr(onnx, "ADR 009"), "ONNX Runtime", (
+    onnx = guide.with_name("012-onnx-runtime.md")
+    check_topics(check_adr(onnx, "ADR 012"), "ONNX Runtime", (
         "Model and operators", "Measurements", "Ownership and failures",
     ))
-    ocr = guide.with_name("010-ocr-models.md")
-    check_topics(check_adr(ocr, "ADR 010"), "OCR models", (
+    ocr = guide.with_name("013-ocr-models.md")
+    check_topics(check_adr(ocr, "ADR 013"), "OCR models", (
         "Synthetic corpus", "Measurements", "Ownership and failures",
     ))
     ffmpeg = guide.with_name("009-ffmpeg.md")
@@ -127,6 +135,9 @@ def check(root):
     ]
     if not flags or flags.group(1).split() != expected_flags:
         raise ValueError("Unexpected FFmpeg evaluation configuration")
+
+    frame = guide.with_name("010-frame.md")
+    check_adr(frame, "ADR 010")
 
     platforms = root / "PLATFORMS.md"
     matrix = "Decision (M01-004)"
@@ -162,9 +173,11 @@ def check(root):
         "Private reporting and disclosure", "Supported versions",
         "Offline defaults", "Untrusted media and configuration",
     ))
-    for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, opencv, onnx, ocr, ffmpeg, root / "THIRD-PARTY.md", platforms, contributing,
-                 root / "fixtures/README.md",
+    for number, record in numbers.items():
+        if not record.read_text(encoding="utf8").startswith(f"# ADR {number} - "):
+            raise ValueError(f"Expected ADR {number} title in {record}")
+
+    for path in [*root.glob("*.md"), *guide.parent.glob("*.md"), root / "fixtures/README.md",
                  root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):
             if "://" not in link and not (path.parent / link.partition("#")[0]).exists():
@@ -189,7 +202,7 @@ def check(root):
         resolved = ready
 
     for path in modules.rglob("*"):
-        if path.suffix.lower() in {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hxx", ".inl"}:
+        if path.suffix.lower() in {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl"}:
             if CAPTURE.search(path.read_text(encoding="utf8")):
                 raise ValueError(f"Capture dependency in {path}")
 

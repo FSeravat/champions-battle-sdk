@@ -6,6 +6,7 @@ existing prefix or a recorded evidence document.
 
 import json
 from pathlib import Path
+import re
 import sys
 
 
@@ -69,6 +70,9 @@ def _module_name(filename):
     for forbidden in FORBIDDEN_MODULES:
         if stem == forbidden or stem.startswith(forbidden):
             return forbidden
+    if lower.endswith((".dll", ".lib")):
+        # OpenCV 4.11.0 appends the version and an optional debug suffix on MSVC.
+        stem = re.sub(r"4110d?$", "", stem)
     return stem
 
 
@@ -110,7 +114,8 @@ def analyze_install(root):
         if _is_shared(path.name):
             try:
                 size = path.stat().st_size
-                magic = path.read_bytes()[:4] if size else b""
+                with path.open("rb") as library:
+                    magic = library.read(4)
             except OSError:
                 failures.append("unreadable-shared")
                 continue
@@ -129,8 +134,9 @@ def analyze_install(root):
         if size == 0 and module in {"core", "imgproc"}:
             failures.append("zero-byte")
 
-    if "core" not in modules:
-        failures.append("missing-core")
+    for required in ("core", "imgproc"):
+        if required not in modules:
+            failures.append(f"missing-{required}")
     if any(module in modules for module in FORBIDDEN_MODULES):
         failures.append("forbidden-module")
     headers = []
@@ -198,14 +204,15 @@ def measurement_blocks(row):
         reasons.append("unverified-runtime")
     if row.get("probe_ok") is not True:
         reasons.append("probe")
-    if row.get("forbidden_modules"):
+    if row.get("forbidden_modules") != []:
         reasons.append("forbidden-module")
     licenses = row.get("licenses") or []
-    if "Apache-2.0" not in licenses or set(licenses) - ALLOWED_LICENSES:
+    if (not isinstance(licenses, list) or "Apache-2.0" not in licenses
+            or any(not isinstance(item, str) or item not in ALLOWED_LICENSES for item in licenses)):
         reasons.append("license")
     if row.get("apache_notice_installed") is not True:
         reasons.append("notice")
-    if row.get("public_headers") is True:
+    if row.get("public_headers") is not False:
         reasons.append("public-abi")
     if row.get("target") == "android-arm64" and row.get("linkage") == "shared":
         align = row.get("max_load_align")

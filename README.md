@@ -13,7 +13,8 @@ native build scaffolding. There is no runnable SDK, extraction API, or release p
 OpenCV is not an SDK dependency. The proposed [OpenCV spike](docs/008-opencv-spike.md)
 is a no-go for adoption until the recorded Windows MSVC and Android runtime evidence exists.
 The [ONNX Runtime spike](docs/009-onnx-runtime.md) measures a synthetic model
-on Windows x64 and emulated Android ARM64. The SDK still has no inference engine.
+on Windows x64 and emulated Android ARM64. The [OCR comparison](docs/010-ocr-models.md)
+evaluates two PP-OCR recognizers on synthetic text. The SDK still has no inference engine.
 Every release will require Windows x64 and Android ARM64. Native CI checks
 compilation; runtime support is not verified. Other platforms are for evaluation only. See the
 [platform matrix](PLATFORMS.md).

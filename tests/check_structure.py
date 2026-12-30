@@ -109,6 +109,10 @@ def check(root):
     check_topics(check_adr(onnx, "ADR 009"), "ONNX Runtime", (
         "Model and operators", "Measurements", "Ownership and failures",
     ))
+    ocr = guide.with_name("010-ocr-models.md")
+    check_topics(check_adr(ocr, "ADR 010"), "OCR models", (
+        "Synthetic corpus", "Measurements", "Ownership and failures",
+    ))
     ffmpeg = guide.with_name("009-ffmpeg.md")
     profile = check_topics(check_adr(ffmpeg, "ADR 009"), "FFmpeg", (
         "Decoder configuration", "Container and codec coverage", "Linking and distribution",
@@ -159,7 +163,7 @@ def check(root):
         "Offline defaults", "Untrusted media and configuration",
     ))
     for path in [root / "README.md", security, guide, template, api, pipeline, versioning, errors,
-                 memory, opencv, onnx, ffmpeg, root / "THIRD-PARTY.md", platforms, contributing,
+                 memory, opencv, onnx, ocr, ffmpeg, root / "THIRD-PARTY.md", platforms, contributing,
                  root / "fixtures/README.md",
                  root / "bindings/README.md"]:
         for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding="utf8")):

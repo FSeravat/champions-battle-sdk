@@ -29,10 +29,11 @@ class StructureTests(unittest.TestCase):
         for folder in ("tests/consumer", ".github"):
             shutil.copytree(ROOT / folder, self.root / folder)
         for name in ("check_structure.py", "opencv_probe.cpp", "onnx_probe.cpp", "check_ffmpeg.py",
-                     "requirements-quality.txt"):
+                     "requirements-quality.txt", "ocr_probe.cpp", "ort_probe.hpp",
+                     "check_ocr_probe.py"):
             shutil.copy(ROOT / "tests" / name, self.root / "tests")
         (self.root / "tools").mkdir()
-        for tool in ("make_onnx_probe.py", "measure_onnx.py"):
+        for tool in ("make_onnx_probe.py", "measure_onnx.py", "measure_ocr.py"):
             shutil.copy(ROOT / "tools" / tool, self.root / "tools")
         self.core = self.root / "modules/champions-core"
         check(self.root)
@@ -279,6 +280,13 @@ class StructureTests(unittest.TestCase):
                 path.write_text(original.replace(old, new), encoding="utf8")
                 with self.assertRaisesRegex(ValueError, error):
                     check(self.root)
+
+    def test_ocr_spike_adr(self):
+        path = self.root / "docs/010-ocr-models.md"
+        original = path.read_text(encoding="utf8")
+        path.write_text(original.replace("### Measurements", "### Results"), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "OCR models topic: Measurements"):
+            check(self.root)
 
     def test_opencv_spike_adr(self):
         path = self.root / "docs/008-opencv-spike.md"

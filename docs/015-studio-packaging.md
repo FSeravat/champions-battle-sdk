@@ -21,6 +21,13 @@ exact build and scope. The [MP4 checks](dataset-studio-extraction.md)
 verify independent presentation times and pixel equivalence for H.264
 and HEVC. No redistribution, installer or SDK use is approved.
 
+On 2026-12-30 Felipe Costa Tavares approved native Windows controls via
+the CPython standard library's `ctypes` for the
+[FCT-286](https://linear.app/felipe-tavares-consulting/issue/FCT-286)
+desktop shell. Use the Windows x64 system libraries for the dialog and
+message loop. Keep these bindings inside the desktop package. The lock
+stays empty. Qt adoption and redistribution remain separate decisions.
+
 ## Context
 
 [ADR 014](014-dataset-studio.md) defines an offline development tool.

@@ -43,10 +43,6 @@ def extract(workspace, args):
 
 
 def main(args):
-    if args.command == "launch":
-        print("Dataset Studio development scaffold ready (headless).")
-        return 0
-
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None

@@ -1,7 +1,6 @@
 """Register local sources in one optimistic workspace transaction."""
 
 from contextlib import AbstractContextManager
-from datetime import date
 import hashlib
 from typing import BinaryIO, Protocol
 from uuid import uuid4
@@ -9,7 +8,9 @@ from uuid import uuid4
 from dataset_studio.domain.project import (
     WorkspaceError, calendar_day, identifier, relative_path, require, video_record,
 )
+from dataset_studio.domain.provenance import utc_day
 from dataset_studio.domain.video import VideoError
+from dataset_studio.services.provenance import require_use
 from dataset_studio.services.workspace import Workspace
 
 
@@ -31,17 +32,6 @@ MESSAGES = {
     "changed": "The file changed. Check the original or import a new source at a different path.",
     "duplicate": "Already registered. Use the returned source ID or relocate it explicitly.",
 }
-
-
-def retained_source(project, source_id):
-    source = next((s for s in project["snapshot"]["sources"] if s["source_id"] == source_id), None)
-    require(source is not None, "Unknown source ID. Reopen the project.")
-    rights = source["authorization"]
-    require(rights["status"] == "granted" and "retain" in rights["scope"] and
-            (rights["expires"] == "never" or
-             rights["expires"] != "unknown" and rights["expires"] >= date.today().isoformat()),
-            "Check retention permission before using this source.")
-    return source
 
 
 class Videos:
@@ -78,7 +68,7 @@ class Videos:
             calendar_day(created)
             if expires != "never":
                 calendar_day(expires)
-                require(expires >= date.today().isoformat())
+                require(expires > utc_day())
             require(origin in ("recording", "synthetic"))
         except (WorkspaceError, ValueError):
             raise WorkspaceError("Check origin, creation date, retention decision and expiry.") from None
@@ -120,7 +110,7 @@ class Videos:
 
     def relocate(self, source_id, path):
         project = self.workspace.open()
-        source = retained_source(project, source_id)
+        source = require_use(project, source_id, "retain")
         require(all(key == source_id or other.casefold() != path.casefold()
                     for key, other in project["paths"].items()), "Location already registered.")
         try:

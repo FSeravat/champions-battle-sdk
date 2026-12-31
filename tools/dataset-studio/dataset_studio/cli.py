@@ -8,12 +8,25 @@ from dataset_studio.adapters.headers import HeaderProbe
 from dataset_studio.adapters.ffmpeg import FFmpeg
 from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalMedia, LocalStore
-from dataset_studio.domain.project import WorkspaceError, require
+from dataset_studio.domain.project import WorkspaceError, fields, require
 from dataset_studio.services.catalog import FrameCatalog
 from dataset_studio.services.extraction import Extraction
+from dataset_studio.services.provenance import export_lineage, record
 from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.videos import Videos
-from dataset_studio.services.workspace import Workspace
+from dataset_studio.services.workspace import Workspace, unique_keys
+
+
+def private_references():
+    """Read one short JSON line without putting references on the command line."""
+    try:
+        data = sys.stdin.buffer.readline(4097)
+        require(len(data) <= 4096)
+        references = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+        fields(references, "reviewer evidence")
+        return references
+    except (WorkspaceError, ValueError, OSError, RecursionError):
+        raise WorkspaceError("Supply reviewer and evidence references as one JSON line.") from None
 
 
 def extract(workspace, args):
@@ -48,6 +61,11 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
+        if args.action == "check-export":
+            report = export_lineage(workspace, args.project_id, args.revision, args.sample_ids,
+                                    distribution=args.distribution)
+            print(json.dumps(report))
+            return 0
         if args.action in ("frames", "inspect-frame"):
             catalog = FrameCatalog(workspace, FrameCache(args.directory))
             if args.action == "frames":
@@ -64,6 +82,11 @@ def main(args):
             project = workspace.duplicate(LocalStore(args.destination))
         elif args.action == "migrate":
             project = workspace.migrate()
+        elif args.action == "review-source":
+            project = record(workspace, args.project_id, args.revision, args.source_id,
+                             status=args.status, scope=args.scope, labels=args.labels,
+                             expires=args.expires, sequence_id=args.sequence_id,
+                             transformations=args.transformations, **private_references())
         elif args.action == "taxonomy" and args.operation:
             project = configure(workspace, args.project_id, args.revision, args.operation,
                                 args.group, args.key, getattr(args, "label", None))

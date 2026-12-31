@@ -76,7 +76,7 @@ def main():
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
                    "probe", "import", "relocate", "extract", "taxonomy", "frames",
-                   "inspect-frame"):
+                   "inspect-frame", "review-source", "check-export"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -85,6 +85,21 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action in ("review-source", "check-export"):
+            command.add_argument("project_id")
+            command.add_argument("revision", type=int)
+            if action == "review-source":
+                command.add_argument("source_id")
+                command.add_argument("status", choices=("granted", "denied", "disputed",
+                                                        "revoked", "unknown"))
+                command.add_argument("--scope", nargs="+", default=[])
+                command.add_argument("--labels", nargs="+", default=[])
+                command.add_argument("--expires", default="unknown")
+                command.add_argument("--sequence-id")
+                command.add_argument("--transformations", nargs="+")
+            else:
+                command.add_argument("distribution", choices=("local", "redistributable"))
+                command.add_argument("sample_ids", nargs="+")
         elif action == "taxonomy":
             operations = command.add_subparsers(dest="operation")
             for operation in ("add", "rename", "retire"):

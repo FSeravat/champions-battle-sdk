@@ -9,7 +9,8 @@ from uuid import uuid4
 from dataset_studio.domain.extraction import Picture, sampling, select
 from dataset_studio.domain.project import WorkspaceError, identifier, require
 from dataset_studio.domain.video import VideoError
-from dataset_studio.services.videos import MESSAGES, retained_source
+from dataset_studio.services.provenance import require_use
+from dataset_studio.services.videos import MESSAGES
 from dataset_studio.services.workspace import Workspace
 
 
@@ -74,7 +75,7 @@ class Extraction:
 
         with self.cache.session(quota):
             project = self.workspace.open()
-            source = retained_source(project, source_id)
+            source = require_use(project, source_id, "retain")
             video = project.get("videos", {}).get(source_id)
             require(video is not None, "Register the video before extracting frames.")
             config = dict(plan=plan, decoder=self.decoder.identity, video=video,
@@ -119,8 +120,10 @@ class Extraction:
         decoder = self.decoder
         frames = {f["index"]: f for f in project["snapshot"]["frames"]
                   if f["source_id"] == source_id and f["stream"] == video["stream"]}
+        history = project.get("permissions", {}).get(source_id)
+        group = history[-1]["review"]["sequence_id"] if history else None
         sequence = (next(iter(frames.values()))["sequence_id"] if frames
-                    else "sequence-" + uuid4().hex)
+                    else group or "sequence-" + uuid4().hex)
         resume = project["jobs"][job_id]["checkpoint"]["next_index"]
         selected = select(decoder.pictures(check), decoder.scale, decoder.duration, **plan)
         for ordinal, picture in enumerate(selected):

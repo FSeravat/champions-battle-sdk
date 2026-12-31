@@ -41,10 +41,10 @@ class StudioSmoke(unittest.TestCase):
         self.env = root / "local environment"
         self.python = self.env / "Scripts/python.exe"
 
-    def command(self, python, *args, expected=0):
+    def command(self, python, *args, expected=0, stdin=None):
         result = subprocess.run(
             [python, "-I", "-B", "-c", OFFLINE, self.tool / "studio.py", *args],
-            cwd=self.checkout, capture_output=True, text=True, timeout=30)
+            cwd=self.checkout, capture_output=True, text=True, input=stdin, timeout=30)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
@@ -87,6 +87,30 @@ class StudioSmoke(unittest.TestCase):
         empty = self.checkout.parent / "new"
         empty.mkdir()
         self.assertEqual(project("create", empty, "name"), project("open", empty))
+
+    def test_private_review_and_export_check_offline(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "review"
+        root.mkdir()
+        shutil.copyfile(studio.ROOT / "tests/storage-v1.json", root / "project.studio.json")
+        self.command(self.python, "project", "migrate", root)
+        review = [self.python, "project", "review-source", root, "legacy-example"]
+        check = [self.python, "project", "check-export", root, "legacy-example"]
+        private = '{"reviewer":"private-id","evidence":"private-proof"}'
+        self.command(*check, "7", "local", "label-a", expected=1)
+        failure = self.command(*review, "7", "source-a", "granted",
+                               stdin="private-invalid", expected=1)
+        self.assertNotIn("private", failure)
+        report = self.command(*review, "7", "source-a", "granted", "--scope", "capture",
+                              "retain", "annotate", "evaluate", "export", "--labels",
+                              "evaluate", "export", "--expires", "never", stdin=private)
+        self.assertNotIn("private", report)
+        result = self.command(*check, "8", "local", "label-a")
+        self.assertNotIn("private", result)
+        self.assertEqual(json.loads(result)["sources"][0]["revision"], 2)
+        self.command(*check, "8", "redistributable", "label-a", expected=1)
+        self.command(*review, "8", "source-a", "revoked", stdin=private)
+        self.command(*check, "9", "local", "label-a", expected=1)
 
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"

@@ -75,7 +75,7 @@ def main():
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
-                   "probe", "import", "relocate", "extract"):
+                   "probe", "import", "relocate", "extract", "taxonomy"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -84,6 +84,16 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action == "taxonomy":
+            operations = command.add_subparsers(dest="operation")
+            for operation in ("add", "rename", "retire"):
+                edit = operations.add_parser(operation)
+                edit.add_argument("project_id")
+                edit.add_argument("revision", type=int)
+                edit.add_argument("group", choices=("categories", "languages", "layouts"))
+                edit.add_argument("key")
+                if operation != "retire":
+                    edit.add_argument("label")
         elif action == "extract":
             command.add_argument("source_id")
             command.add_argument("job_id")

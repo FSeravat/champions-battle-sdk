@@ -4,7 +4,9 @@ Studio is an independent, offline development tool. Use the
 [Windows desktop](../../docs/dataset-studio-workspace.md#desktop-session)
 to manage local projects and resume progress. Use the headless
 [project commands](../../docs/dataset-studio-workspace.md) to create, open,
-save progress, duplicate and migrate local workspaces. Use the
+save progress, duplicate and migrate local workspaces. Configure
+[OCR categories, languages and layouts](../../docs/dataset-studio-workspace.md#ocr-taxonomy)
+with `project taxonomy`. Use the
 [video commands](../../docs/dataset-studio-video.md) to inspect headers,
 register local videos and update their locations after a move.
 Use [project extract](../../docs/dataset-studio-extraction.md) for local

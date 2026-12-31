@@ -1,12 +1,17 @@
 """Serialize local work. Only the event loop consumes completed results."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import islice
 from pathlib import Path
 
+from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
+from dataset_studio.desktop.preview import Bitmap
 from dataset_studio.domain.project import WorkspaceError, require
+from dataset_studio.services.browser import Browser, Page
+from dataset_studio.services.provenance import require_use
+from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.workspace import Workspace
 
 
@@ -14,6 +19,7 @@ from dataset_studio.services.workspace import Workspace
 class Project:
     folder: Path
     data: dict
+    version: tuple
 
     @property
     def cursor(self):
@@ -33,7 +39,7 @@ class Project:
         return [f"{key}    |    {job['status']}    |    {job['source_id']}"
                 for key, job in islice(jobs.items(), start, start + count)]
 
-    def save(self, frame, sample):
+    def save(self, frame, sample, *, choice=None, reason=None):
         progress = dict(frame_id=frame or None, sample_id=sample or None)
         snapshot = self.data["snapshot"]
         require(not frame or any(item["frame_id"] == frame for item in snapshot["frames"]),
@@ -41,8 +47,49 @@ class Project:
         require(not sample or any(item["sample_id"] == sample and item["frame_id"] == frame
                                   for item in snapshot["annotations"]),
                 "Enter a sample ID on the selected frame or clear the sample field.")
-        saved = Workspace(LocalStore(self.folder)).save(dict(self.data, progress=progress))
-        return Project(self.folder, saved)
+        store = LocalStore(self.folder)
+        workspace = Workspace(store)
+        updated = dict(self.data, progress=progress)
+        if choice:
+            saved = FrameSelection.save_choice(workspace, updated, frame, choice, reason)
+        else:
+            saved = workspace.save(updated)
+        return Project(self.folder, saved, store.version)
+
+
+@dataclass
+class View:
+    page: Page
+    bitmap: Bitmap | None = None
+    notice: str = ""
+
+
+def browse(project, previous=None, *, source=None, mode="All", index=None, forward=None):
+    require(LocalStore(project.folder).version_on_disk() == project.version,
+            "Project changed. Reopen before browsing.")
+    cache = FrameCache(project.folder)
+    browser = Browser(project.data, cache)
+    if source is not None:
+        page = browser.page(source, mode)
+    elif forward is not None:
+        page = browser.neighbor(previous, forward)
+        if not forward:
+            page = replace(page, index=len(page.rows) - 1)
+    elif index is not None:
+        page = replace(previous, index=index)
+    else:
+        page = browser.resume()
+    frame = page.current
+    if page.notice or not frame:
+        return View(page, notice=page.notice)
+    if frame["state"] != "ready":
+        return View(page, notice=f"Preview {frame['state']}. Replay extraction and reopen.")
+    try:
+        require_use(project.data, frame["source_id"], "retain")
+        pixels = cache.pixels(frame)
+        return View(page, Bitmap.from_rgb(frame["width"], frame["height"], pixels))
+    except WorkspaceError as error:
+        return View(page, notice=str(error))
 
 
 def select_project(folder, default, *, name=None, source=None):
@@ -58,17 +105,18 @@ def select_project(folder, default, *, name=None, source=None):
         data = Workspace(LocalStore(source.folder)).duplicate(store)
     else:
         data = Workspace(store).open()
-    return Project(path, data)
+    return Project(path, data, store.version)
 
 
 class Session:
-    pages = ("Projects", "Progress", "Jobs", "Storage")
+    pages = ("Projects", "Browser", "Progress", "Jobs", "Storage")
 
     def __init__(self, preferences):
         self.preferences = preferences
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="studio")
         self.pending = None
         self.project = None
+        self.view = None
         self.default = None
         self.status = "Ready"
         self.failed = False
@@ -87,6 +135,8 @@ class Session:
         if self.pending is None:
             if page == "Projects":
                 return "folder"
+            if page == "Browser" and self.view and self.view.page.current:
+                return f"row{self.view.page.index}"
             if page == "Progress" and self.project:
                 return "frame"
             if page == "Storage":
@@ -120,6 +170,15 @@ class Session:
         if self.project is not None:
             self.start("Save", self.project.save, *self.cursor)
 
+    def browse(self, **options):
+        if self.project and not self.pending:
+            page = self.view.page if self.view else None
+            self.start("Browse", browse, self.project, page, **options)
+
+    def decide(self, choice, reason):
+        if self.view and self.view.page.current:
+            self.start("Review", self.project.save, *self.cursor, choice=choice, reason=reason)
+
     def reset(self):
         if self.project is not None and self.pending is None:
             self.cursor = self.project.cursor
@@ -143,6 +202,8 @@ class Session:
         if self.pending is None or not self.pending.done():
             return False
         future, self.pending = self.pending, None
+        if self.status == "Browse":
+            self.view = None
         self.failed = True
         try:
             result = future.result()
@@ -156,6 +217,13 @@ class Session:
             if isinstance(result, Project):
                 self.project = result
                 self.cursor = result.cursor
+                self.view = None
+            elif isinstance(result, View):
+                self.view = result
+                if result.page.current:
+                    frame = result.page.current["frame_id"]
+                    if self.cursor[0] != frame:
+                        self.cursor = frame, ""
             else:
                 self.default = result
             self.status = {
@@ -165,6 +233,8 @@ class Session:
                 "Open": "Project opened.",
                 "Duplicate": "Copy created and opened.",
                 "Save": "Progress saved.",
+                "Review": "Review and position saved.",
+                "Browse": "Position saves when leaving Browser.",
             }.get(self.status, "Ready")
             self.failed = False
         return True

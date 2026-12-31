@@ -19,6 +19,8 @@ cache space and retry interrupted jobs. Use the
 frames, inspect their extraction settings and find missing images.
 Use [frame review](../../docs/dataset-studio-selection.md) to compare
 duplicates, inspect quality signals and record reversible exclusions.
+Open the [desktop browser](../../docs/dataset-studio-browser.md) with
+Alt+B to inspect cached frames, change inclusion and resume a review.
 There is no installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.

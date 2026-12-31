@@ -1,0 +1,62 @@
+"""Top-down Windows DIB pixels and a non-destructive decoded-pixel viewport."""
+
+from dataclasses import dataclass
+import struct
+
+
+@dataclass
+class Bitmap:
+    width: int
+    height: int
+    header: bytes
+    pixels: bytearray
+
+    @classmethod
+    def from_rgb(cls, width, height, rgb):
+        stride = (width * 3 + 3) & ~3
+        pixels = bytearray(stride * height)
+        # BI_RGB uses BGR triples, DWORD aligned. Negative height keeps row zero on top.
+        header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 24, 0, len(pixels), 0, 0, 0, 0)
+        view = memoryview(rgb)
+        for y in range(height):
+            start = y * width * 3
+            row = view[start:start + width * 3]
+            dest = y * stride
+            for channel in range(3):
+                pixels[dest + channel:dest + width * 3:3] = row[2 - channel::3]
+        return cls(width, height, header, pixels)
+
+
+class Viewport:
+    def __init__(self, width, height, client_width, client_height):
+        self.width, self.height = width, height
+        self.client_width, self.client_height = client_width, client_height
+        self.fit = min(client_width / width, client_height / height)
+        self.scale = self.fit
+        self.x = self.y = 0
+        self.pan(0, 0)
+
+    @property
+    def size(self):
+        return max(1, round(self.width * self.scale)), max(1, round(self.height * self.scale))
+
+    def original(self, x, y):
+        """Map client coordinates back to decoded pixel boundaries, including letterboxing."""
+        w, h = self.size
+        return (x - self.x) * self.width / w, (y - self.y) * self.height / h
+
+    def zoom(self, scale):
+        cx, cy = self.client_width / 2, self.client_height / 2
+        x, y = self.original(cx, cy)
+        self.scale = max(min(1, self.fit), min(scale, max(16, self.fit * 4)))
+        w, h = self.size
+        self.x, self.y = round(cx - x * w / self.width), round(cy - y * h / self.height)
+        self.pan(0, 0)
+
+    def pan(self, dx, dy):
+        def clamp(position, client, image):
+            return (client - image) // 2 if client >= image else max(client - image, min(0, position))
+
+        w, h = self.size
+        self.x = clamp(self.x - dx, self.client_width, w)
+        self.y = clamp(self.y - dy, self.client_height, h)

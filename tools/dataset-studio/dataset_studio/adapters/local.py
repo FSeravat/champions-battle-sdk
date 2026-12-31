@@ -106,6 +106,12 @@ class LocalStore:
     def __init__(self, root):
         self.root = directory(root)
         self.path = self.root / "project.studio.json"
+        self.version = None
+
+    def version_on_disk(self):
+        """Identify a local snapshot replaced by another Studio writer."""
+        info = self.path.stat(follow_symlinks=False)
+        return info.st_ino, info.st_mtime_ns, info.st_size
 
     @contextmanager
     def locked(self):
@@ -122,6 +128,7 @@ class LocalStore:
 
     def read(self, limit):
         require(exists(self.path), "Project missing. Check the directory or restore a backup.")
+        self.version = self.version_on_disk()
         with self.path.open("rb") as stream:
             return stream.read(limit + 1)
 
@@ -143,6 +150,7 @@ class LocalStore:
         if create:
             require(not exists(self.path), "Project already exists. Choose another directory.")
         self._publish(self.path, data)
+        self.version = self.version_on_disk()
 
     def backup(self, data):
         target = self.root / "project.studio.v1.bak"

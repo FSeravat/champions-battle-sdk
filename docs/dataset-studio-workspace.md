@@ -129,7 +129,7 @@ still carry the original IDs and tags. No operation rewrites past exports.
 After setup, run `& $dev -I -B $studio launch` in a Windows desktop session.
 For a hidden startup check that exits automatically, add `--smoke`.
 Use Tab and Shift+Tab to move between controls and Space to activate
-buttons. Alt+P, Alt+R, Alt+J and Alt+S select the four pages.
+buttons. Alt+P, Alt+B, Alt+R, Alt+J and Alt+S select the five pages.
 
 In **Projects**, paste the absolute path of an existing private folder.
 Enter a name and select **Create**, or select **Open** for a saved project.
@@ -143,6 +143,7 @@ to inspect the committed revision before making another edit.
 | Page | Session controls |
 | --- | --- |
 | Projects | Create a named project, open a project or duplicate the active project into a different existing folder. Only a successful operation switches the active project. |
+| [Browser](dataset-studio-browser.md) | Inspect videos, compare extracted frames and record inclusion decisions. The selected frame saves on exit. |
 | Progress | Set a frame ID and optional sample ID, save a new revision or reset to the last saved position. Save or reset pending edits before switching projects or closing. |
 | Jobs | Inspect job IDs, states and source IDs. Navigation stays available during local work. A failed operation preserves the project, pending progress and current page. |
 | Storage | Set a default local folder for relative project paths. |

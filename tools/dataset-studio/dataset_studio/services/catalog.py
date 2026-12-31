@@ -7,6 +7,7 @@ from operator import itemgetter
 from typing import Iterable, Iterator, Protocol
 
 from dataset_studio.domain.project import WorkspaceError, identifier, require
+from dataset_studio.services.videos import check_retention
 from dataset_studio.services.workspace import Workspace
 
 MAX_PAGE = 256
@@ -38,8 +39,14 @@ class FrameCatalog:
         self._frames = {}
         self._pages = defaultdict(list)
         self._jobs = defaultdict(list)
+        self._history = defaultdict(list)
+        for decision in project.get("frame_decisions", []):
+            self._history[decision["frame_id"]].append(decision)
         for frame, path, state in cache.assets(sorted(snapshot["frames"], key=ORDER)):
-            row = dict(frame, image_path=path, state=state)
+            history = self._history.get(frame["frame_id"])
+            choice = history[-1]["choice"] if history else "reset"
+            row = dict(frame, image_path=path, state=state, included=choice != "exclude",
+                       override=None if choice == "reset" else choice)
             self._frames[frame["frame_id"]] = row
             for source in (None, row["source_id"]):
                 self._pages[source, None].append(row)
@@ -53,6 +60,10 @@ class FrameCatalog:
             detail = dict(job_id=key, status=job["status"], config=config)
             for number in checkpoint["frame_indices"]:
                 self._jobs[job["source_id"], config["video"]["stream"], number].append(detail)
+
+    def check_retention(self, source_id):
+        query_id(source_id)
+        check_retention(self._sources.get(source_id))
 
     def page(self, *, source_id=None, start_ms=0, end_ms=None, state=None, offset=0, limit=50):
         """Inclusive elapsed times. Offset counts only matching rows."""
@@ -81,5 +92,6 @@ class FrameCatalog:
         source = self._sources[frame["source_id"]]
         position = frame["source_id"], frame["stream"], frame["index"]
         return dict(project_id=self.project_id, revision=self.revision, frame=frame.copy(),
+                    decisions=deepcopy(self._history.get(frame_id, [])),
                     source_sha256=source["sha256"], source_revision=source["revision"],
                     extractions=deepcopy(self._jobs.get(position, [])))

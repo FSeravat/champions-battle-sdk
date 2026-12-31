@@ -6,7 +6,7 @@ import math
 import struct
 from typing import BinaryIO
 
-from dataset_studio.domain.video import MATRIX, VideoError
+from dataset_studio.domain.video import MATRIX, VideoError, supported_size
 
 
 def check(condition, code="corrupt"):
@@ -63,7 +63,7 @@ def one(children, key):
 def metadata(container, codec, stream, width, height, ticks, base):
     check(codec in MATRIX[container], "unsupported")
     check(width and height and ticks > 0 and base > 0)
-    check(max(width, height) <= 16384 and width * height <= 67108864, "limit")
+    check(supported_size(width, height), "limit")
     duration = round(ticks * base * 1000)
     check(0 < duration < 2**63)
     return dict(container=container, codec=codec, stream=stream, width=width, height=height,

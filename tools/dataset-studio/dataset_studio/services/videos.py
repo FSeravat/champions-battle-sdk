@@ -35,13 +35,17 @@ MESSAGES = {
 
 def retained_source(project, source_id):
     source = next((s for s in project["snapshot"]["sources"] if s["source_id"] == source_id), None)
+    check_retention(source)
+    return source
+
+
+def check_retention(source):
     require(source is not None, "Unknown source ID. Reopen the project.")
     rights = source["authorization"]
     require(rights["status"] == "granted" and "retain" in rights["scope"] and
             (rights["expires"] == "never" or
              rights["expires"] != "unknown" and rights["expires"] >= date.today().isoformat()),
             "Check retention permission before using this source.")
-    return source
 
 
 class Videos:

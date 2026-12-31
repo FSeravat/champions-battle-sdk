@@ -38,6 +38,7 @@ your edits before retrying. Keep a single active editing session per project.
 | `snapshot` | [Logical workspace 0.1.0](dataset-studio-format.md) with project ID, revision, sources, frames and current annotations |
 | `paths` | One relative path per source ID, for example `clips/a.raw` |
 | `videos` | Optional [local video metadata](dataset-studio-video.md) indexed by registered source ID. Older Studio builds reject projects with this field. |
+| `frame_decisions` | Optional append-only [frame review history](dataset-studio-selection.md) in commit order. Older builds reject projects with this field. |
 | `progress` | Last `frame_id` and optional `sample_id` on that frame. Both null starts without a selection. Review progress is recorded per annotation in the snapshot. |
 | `jobs` | Map from job ID to `source_id`, `status` and an object `checkpoint` owned by that worker. Extraction checkpoints include [frame catalog links](dataset-studio-catalog.md#identity-and-extraction-history). |
 

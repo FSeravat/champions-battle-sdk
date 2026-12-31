@@ -10,6 +10,7 @@ from dataset_studio.domain.video import MATRIX
 
 SCHEMA = "0.1.0"
 FORMAT = 2
+FRAME_CHOICES = ("include", "exclude", "reset")
 
 
 class WorkspaceError(Exception):
@@ -156,6 +157,8 @@ def validate(project, version=FORMAT):
             common += " progress jobs"
             if "videos" in project:
                 common += " videos"
+            if "frame_decisions" in project:
+                common += " frame_decisions"
         fields(project, common)
         require(type(project["format"]) is int and project["format"] == version)
         require(isinstance(project["name"], str) and project["name"].strip())
@@ -193,6 +196,12 @@ def validate(project, version=FORMAT):
             annotation_record(item, frames)
         if version == 1:
             return
+        decisions = project.get("frame_decisions", [])
+        require(isinstance(decisions, list))
+        for decision in decisions:
+            fields(decision, "frame_id choice reason")
+            require(decision["frame_id"] in frames and decision["choice"] in FRAME_CHOICES)
+            identifier(decision["reason"])
         progress = project["progress"]
         fields(progress, "frame_id sample_id")
         frame, sample = progress["frame_id"], progress["sample_id"]
@@ -213,6 +222,9 @@ def validate(project, version=FORMAT):
 
 def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
+    decisions = before.get("frame_decisions", [])
+    require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
+            "Preserve frame decisions. Append a new choice to undo a selection.")
     for key, job in before["jobs"].items():
         old = job["checkpoint"]
         if "frame_indices" in old:

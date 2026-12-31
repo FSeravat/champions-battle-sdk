@@ -57,9 +57,11 @@ changes alone do not increment the revision.
 | `stream`, `index`, `time_ms` | Zero-based stream and presentation index, plus elapsed time rounded to milliseconds. The unique position is source, stream and index. |
 | `width`, `height`, `image_path` | Coded pixel dimensions and original-resolution PPM relative to the project at `studio-frames/image-<frame_id>.ppm`. |
 | `duplicate_group`, `state` | Snapshot grouping if assigned and current local asset state. |
+| `included`, `override` | Effective manual selection and latest active [review choice](dataset-studio-selection.md), or null for the default. |
 
 Inspection returns this row as `frame`, the current `source_sha256` and
-`source_revision`, and `extractions` sorted by job ID. Each entry gives
+`source_revision`, manual `decisions` in commit order and `extractions`
+sorted by job ID. Each extraction entry gives
 the job ID, latest job status and saved `config` with decoder identity,
 video metadata, source digest and sampling plan. A failed or interrupted
 job can already have committed images. A later overlapping job adds its

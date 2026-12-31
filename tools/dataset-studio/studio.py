@@ -75,7 +75,8 @@ def main():
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
-                   "probe", "import", "relocate", "extract", "frames", "inspect-frame"):
+                   "probe", "import", "relocate", "extract", "frames", "inspect-frame",
+                   "review-frames", "select-frame"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -93,6 +94,18 @@ def main():
             command.add_argument("--limit", type=int, default=50)
         elif action == "inspect-frame":
             command.add_argument("frame_id")
+        elif action == "review-frames":
+            command.add_argument("source_id")
+            command.add_argument("--offset", type=int, default=0)
+            command.add_argument("--limit", type=int, default=64)
+            command.add_argument("--max-distance", type=int, default=4)
+            command.add_argument("--min-sharpness", type=int, default=8)
+        elif action == "select-frame":
+            command.add_argument("project_id")
+            command.add_argument("revision", type=int)
+            command.add_argument("frame_id")
+            command.add_argument("choice", choices=("include", "exclude", "reset"))
+            command.add_argument("reason")
         elif action == "extract":
             command.add_argument("source_id")
             command.add_argument("job_id")

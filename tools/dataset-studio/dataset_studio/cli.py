@@ -11,6 +11,7 @@ from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, require
 from dataset_studio.services.catalog import FrameCatalog
 from dataset_studio.services.extraction import Extraction
+from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace
 
@@ -47,6 +48,17 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
+        if args.action in ("review-frames", "select-frame"):
+            selection = FrameSelection(workspace, FrameCache(args.directory))
+            if args.action == "review-frames":
+                report = selection.review(args.source_id, offset=args.offset, limit=args.limit,
+                                          max_distance=args.max_distance,
+                                          min_sharpness=args.min_sharpness)
+            else:
+                report = selection.decide(args.project_id, args.revision, args.frame_id,
+                                          args.choice, args.reason)
+            print(json.dumps(report))
+            return 0
         if args.action in ("frames", "inspect-frame"):
             catalog = FrameCatalog(workspace, FrameCache(args.directory))
             if args.action == "frames":

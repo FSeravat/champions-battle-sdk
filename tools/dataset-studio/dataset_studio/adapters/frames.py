@@ -6,6 +6,7 @@ import shutil
 
 from dataset_studio.adapters.local import directory, exists, lock, plain_file
 from dataset_studio.domain.project import WorkspaceError, identifier, require
+from dataset_studio.domain.video import supported_size
 from dataset_studio.services.workspace import MAX_BYTES
 
 
@@ -20,6 +21,22 @@ def layout(frame):
 class FrameCache:
     def __init__(self, project_root):
         self.root = directory(project_root) / "studio-frames"
+
+    def pixels(self, frame):
+        """Read one bounded, canonical RGB24 image from the selected cache."""
+        name, header, size = layout(frame)
+        invalid = "Invalid cached frame. Replay extraction before reviewing."
+        require(supported_size(frame["width"], frame["height"]), invalid)
+        try:
+            path = directory(self.root) / name
+            require(plain_file(path, size=size), invalid)
+            with path.open("rb") as stream:
+                require(stream.read(len(header)) == header, invalid)
+                pixels = stream.read(size - len(header))
+                require(len(pixels) == size - len(header) and not stream.read(1), invalid)
+                return pixels
+        except OSError:
+            raise WorkspaceError(invalid) from None
 
     def assets(self, frames):
         """Reconcile expected paths without creating a cache or opening pixels."""

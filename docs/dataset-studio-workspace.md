@@ -38,6 +38,7 @@ your edits before retrying. Keep a single active editing session per project.
 | `snapshot` | [Logical workspace 0.1.0](dataset-studio-format.md) with project ID, revision, sources, frames and current annotations |
 | `paths` | One relative path per source ID, for example `clips/a.raw` |
 | `videos` | Optional [local video metadata](dataset-studio-video.md) indexed by registered source ID. Older Studio builds reject projects with this field. |
+| `taxonomy` | Private [OCR choices](#ocr-taxonomy) for this revision, including retired IDs. Older Studio builds reject projects with this field. |
 | `progress` | Last `frame_id` and optional `sample_id` on that frame. Both null starts without a selection. Review progress is recorded per annotation in the snapshot. |
 | `jobs` | Map from job ID to `source_id`, `status` and an object `checkpoint` owned by that worker. Extraction checkpoints include [frame catalog links](dataset-studio-catalog.md#identity-and-extraction-history). |
 
@@ -60,6 +61,66 @@ and failed. Open presents running jobs as interrupted in memory. No worker
 starts automatically. Before replay, recheck authorization, media digest
 and decoder configuration against the checkpoint. Resume only after those
 checks and deduplicate by source, stream and presentation index.
+
+## OCR taxonomy
+
+Run `project taxonomy` to list all choices, including their private display
+labels and retirement flags. Only this command includes them in its JSON
+report. Each edit requires the project ID and current revision. Use the
+returned revision for the next edit. For example, start with a new project
+from the setup above and run these commands once.
+
+```powershell
+$state = & $dev -I -B $studio project taxonomy $project | ConvertFrom-Json
+$state.taxonomy
+$id = $state.project_id
+$state = & $dev -I -B $studio project taxonomy $project add $id $state.revision categories turn 'Turn' |
+    ConvertFrom-Json
+$state = & $dev -I -B $studio project taxonomy $project rename $id $state.revision categories turn 'Round' |
+    ConvertFrom-Json
+$state = & $dev -I -B $studio project taxonomy $project add $id $state.revision languages pt-BR 'Portuguese (Brazil)' |
+    ConvertFrom-Json
+$state = & $dev -I -B $studio project taxonomy $project add $id $state.revision layouts tall 'Portrait' |
+    ConvertFrom-Json
+$state = & $dev -I -B $studio project taxonomy $project retire $id $state.revision categories turn |
+    ConvertFrom-Json
+```
+
+The [configuration service](../tools/dataset-studio/dataset_studio/services/taxonomy.py)
+stores each group as an ID-to-record map, for example
+`"turn": {"label": "Round", "retired": true}`. Labels must contain
+non-whitespace text. IDs are unique within their group. Every group
+reserves the active ID `unknown` for unavailable information. Supply it
+explicitly. Studio never infers a value from the host, recording or OCR.
+
+| Group | Annotation field | Initial choices besides `unknown` |
+| --- | --- | --- |
+| `categories` | `category_id` | `name` (character or creature), `action` (action or move), `message` (battle message), `number` (numeric value), `status` (status indicator), `interface` (interface label), `other` (other text) |
+| `languages` | `language` | `mul` (multiple languages) |
+| `layouts` | `layout_id` | `wide` (wide layout) |
+
+Category and layout IDs match `[a-z][a-z0-9_-]{0,63}`. Language tags use
+the [0.1.0 syntax](dataset-studio-format.md) with two or three lowercase
+ASCII letters, an optional title-case four-letter script and an optional
+two-letter uppercase or three-digit region, separated by hyphens. Examples
+include `ja`, `zh-Hant-TW` and `es-419`. Validation checks syntax and project
+membership. It does not consult a language registry.
+
+Rename changes the display label only. For a different meaning, add a new
+ID and retire the old one. Retirement is permanent. Existing OCR annotations
+retain their values, revisions, review states and exact text. New assignments
+require active choices. Changing metadata on an annotation requires a new
+annotation revision and pending review. Unsupported annotation versions
+remain opaque and read-only.
+
+Opening a format 2 project without a taxonomy seeds it in memory. Explicit
+format 1 migration seeds it in the upgraded copy. Both retain additional
+IDs and tags from supported OCR annotations as active entries with the
+literal value as their initial label. Back up older projects before the
+first save with this version. Saving persists the taxonomy, and duplication
+copies it independently. Keep the private project snapshot and taxonomy
+for each published revision together. Portable 0.1.0 schemas and tables
+still carry the original IDs and tags. No operation rewrites past exports.
 
 ## Desktop session
 

@@ -11,6 +11,7 @@ from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, require
 from dataset_studio.services.catalog import FrameCatalog
 from dataset_studio.services.extraction import Extraction
+from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace
 
@@ -63,6 +64,9 @@ def main(args):
             project = workspace.duplicate(LocalStore(args.destination))
         elif args.action == "migrate":
             project = workspace.migrate()
+        elif args.action == "taxonomy" and args.operation:
+            project = configure(workspace, args.project_id, args.revision, args.operation,
+                                args.group, args.key, getattr(args, "label", None))
         elif args.action == "extract":
             project, result = extract(workspace, args)
             results = [result]
@@ -90,6 +94,8 @@ def main(args):
         report.update({key: len(snapshot[key]) for key in ("sources", "frames", "annotations")})
         report["progress"] = project["progress"]
         report["jobs"] = {key: job["status"] for key, job in project["jobs"].items()}
+        if args.action == "taxonomy":
+            report["taxonomy"] = project["taxonomy"]
         if args.action == "open" and args.media_root:
             report["missing_sources"] = workspace.missing_sources(project, LocalMedia(args.media_root))
         if results is not None:

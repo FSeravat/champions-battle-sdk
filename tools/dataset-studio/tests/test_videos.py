@@ -134,6 +134,16 @@ class ImportTests(unittest.TestCase):
         (self.media / "a.mp4").write_bytes(movie())
         (self.media / "b.mkv").write_bytes(mkv())
 
+    def test_expiry_day_blocks_registration_and_relocation(self):
+        with patch("dataset_studio.services.videos.utc_day", return_value="2026-12-31"):
+            with self.assertRaisesRegex(WorkspaceError, "expiry"):
+                self.videos.register(["a.mp4"], **dict(RIGHTS, expires="2026-12-31"))
+            project, results = self.videos.register(["a.mp4"], **dict(RIGHTS, expires="2027-01-01"))
+        with patch("dataset_studio.services.provenance.utc_day", return_value="2027-01-01"):
+            with self.assertRaisesRegex(WorkspaceError, "expiry"):
+                self.videos.relocate(results[0]["source_id"], "a.mp4")
+        self.assertEqual(project, self.workspace.open())
+
     def test_mixed_batch_and_reopen(self):
         (self.media / "copy.mp4").write_bytes(movie())
         (self.media / "other.mp4").write_bytes(movie(b"mp4v"))

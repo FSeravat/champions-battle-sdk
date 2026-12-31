@@ -7,7 +7,7 @@ from operator import itemgetter
 from typing import Iterable, Iterator, Protocol
 
 from dataset_studio.domain.project import WorkspaceError, identifier, require
-from dataset_studio.services.videos import check_retention
+from dataset_studio.services.provenance import require_use
 from dataset_studio.services.workspace import Workspace
 
 MAX_PAGE = 256
@@ -32,6 +32,7 @@ class FrameCatalog:
 
     def __init__(self, workspace: Workspace, cache: Assets):
         project = workspace.open()
+        self._project = project
         snapshot = project["snapshot"]
         self.project_id = snapshot["project_id"]
         self.revision = snapshot["revision"]
@@ -63,7 +64,7 @@ class FrameCatalog:
 
     def check_retention(self, source_id):
         query_id(source_id)
-        check_retention(self._sources.get(source_id))
+        require_use(self._project, source_id, "retain")
 
     def page(self, *, source_id=None, start_ms=0, end_ms=None, state=None, offset=0, limit=50):
         """Inclusive elapsed times. Offset counts only matching rows."""

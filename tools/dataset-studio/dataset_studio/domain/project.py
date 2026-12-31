@@ -11,6 +11,7 @@ from dataset_studio.domain.video import MATRIX
 SCHEMA = "0.1.0"
 FORMAT = 2
 FRAME_CHOICES = ("include", "exclude", "reset")
+SCOPES = {"capture", "retain", "annotate", "export", "evaluate", "redistribute"}
 TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layouts": "layout_id"}
 
 
@@ -114,7 +115,7 @@ def source_record(source):
     require(rights["status"] in ("unknown", "granted", "disputed", "revoked", "denied"))
     scope = rights["scope"]
     require(isinstance(scope, list) and len(scope) == len(set(scope)))
-    require(set(scope) <= {"capture", "retain", "annotate", "export", "evaluate", "redistribute"})
+    require(set(scope) <= SCOPES)
     if rights["expires"] not in ("never", "unknown"):
         calendar_day(rights["expires"])
 
@@ -212,6 +213,8 @@ def validate(project, version=FORMAT):
                 common += " frame_decisions"
             if "taxonomy" in project:
                 common += " taxonomy"
+            if "permissions" in project:
+                common += " permissions"
         fields(project, common)
         require(type(project["format"]) is int and project["format"] == version)
         require(isinstance(project["name"], str) and project["name"].strip())
@@ -245,6 +248,10 @@ def validate(project, version=FORMAT):
             position = (frame["source_id"], frame["stream"], frame["index"])
             require(position not in positions, "Duplicate frame. Check source, stream and index.")
             positions[position] = frame
+        if "permissions" in project:
+            from dataset_studio.domain.provenance import validate_permissions
+
+            validate_permissions(project["permissions"], sources, frames)
         if "taxonomy" in project:
             validate_taxonomy(project["taxonomy"])
         for item in annotations.values():
@@ -294,9 +301,12 @@ def check_taxonomy_edits(before, after):
 
 def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
+    from dataset_studio.domain.provenance import check_permissions
+
     decisions = before.get("frame_decisions", [])
     require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
             "Preserve frame decisions. Append a new choice to undo a selection.")
+    check_permissions(before, after)
     check_taxonomy_edits(before, after)
     for key, job in before["jobs"].items():
         old = job["checkpoint"]

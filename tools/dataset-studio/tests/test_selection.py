@@ -6,6 +6,7 @@ from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.domain.project import WorkspaceError
 from dataset_studio.services.catalog import FrameCatalog
+from dataset_studio.services.provenance import record
 from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.workspace import Workspace
 from test_extraction import ExtractionFixture
@@ -126,13 +127,27 @@ class SelectionTests(ExtractionFixture):
                 selection.review(self.key, **args)
         frame, = self.extract(timestamps_ms=[0])
         project = self.workspace.open()
-        source = project["snapshot"]["sources"][0]
-        source["authorization"]["status"] = "revoked"
-        source["revision"] += 1
-        self.workspace.save(project)
+        snapshot = project["snapshot"]
+        record(self.workspace, snapshot["project_id"], snapshot["revision"], self.key,
+               status="revoked", reviewer="reviewer", evidence="evidence")
         with patch.object(selection.images, "pixels", side_effect=AssertionError("opened pixels")):
-            with self.assertRaisesRegex(WorkspaceError, "retention"):
+            with self.assertRaisesRegex(WorkspaceError, "permission"):
                 selection.review(frame["source_id"])
+
+    def test_review_uses_current_permission_and_exclusive_expiry(self):
+        self.extract(timestamps_ms=[0])
+        project = self.workspace.open()
+        snapshot = project["snapshot"]
+        with patch("dataset_studio.services.provenance.utc_day", return_value="2026-12-30") as day:
+            record(self.workspace, snapshot["project_id"], snapshot["revision"], self.key,
+                   status="granted", reviewer="reviewer", evidence="evidence",
+                   scope=["retain"], expires="2026-12-31")
+            selection = self.reopen()
+            self.assertEqual(len(selection.review(self.key)["frames"]), 1)
+            day.return_value = "2026-12-31"
+            with patch.object(selection.images, "pixels", side_effect=AssertionError("opened pixels")):
+                with self.assertRaisesRegex(WorkspaceError, "expiry"):
+                    selection.review(self.key)
 
     def test_missing_and_corrupt_images(self):
         first, second = self.extract(timestamps_ms=[0, 40])

@@ -13,6 +13,7 @@ from dataset_studio.adapters.raw_mov import RawMov
 from dataset_studio.domain.project import WorkspaceError
 from dataset_studio.domain.video import VideoError
 from dataset_studio.services.extraction import Extraction
+from dataset_studio.services.provenance import record
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace
 from test_videos import RIGHTS, box, movie
@@ -216,10 +217,20 @@ class ExtractionTests(ExtractionFixture):
         self.extract(interval_ms=20, expected="cancelled", cancelled=lambda: True)
         self.clip.write_bytes(movie())
         self.assertEqual(self.extract(interval_ms=20, expected="failed"), [])
-        project = self.workspace.open()
-        source = project["snapshot"]["sources"][0]
-        source["revision"] += 1
-        source["authorization"]["status"] = "revoked"
-        self.workspace.save(project)
+        snapshot = self.workspace.open()["snapshot"]
+        record(self.workspace, snapshot["project_id"], snapshot["revision"], self.key,
+               status="revoked", reviewer="test", evidence="withdrawal")
         with self.assertRaisesRegex(WorkspaceError, "permission"):
             self.extract(interval_ms=20)
+
+    def test_reviewed_sequence_group_spans_sources(self):
+        for offset in (0, 1):
+            if offset:
+                self.register(recording(durations=(40, 40, 80, 40)))
+            snapshot = self.workspace.open()["snapshot"]
+            record(self.workspace, snapshot["project_id"], snapshot["revision"], self.key,
+                   status="granted", reviewer="test", evidence="test-record", scope=["retain"],
+                   expires="never", sequence_id="same-session")
+            frames = self.extract(job=f"job-{offset}", interval_ms=200)
+        self.assertEqual(len({frame["source_id"] for frame in frames}), 2)
+        self.assertEqual({frame["sequence_id"] for frame in frames}, {"same-session"})

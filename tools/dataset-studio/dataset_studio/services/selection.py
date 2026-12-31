@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import Protocol
 
-from dataset_studio.domain.project import FRAME_CHOICES, identifier, require
+from dataset_studio.domain.project import FRAME_CHOICES, WorkspaceError, identifier, require
 from dataset_studio.domain.video import supported_size
 from dataset_studio.services.catalog import Assets, FrameCatalog
 from dataset_studio.services.workspace import Workspace
@@ -103,6 +103,13 @@ class FrameSelection:
         report = catalog.page(source_id=source_id, offset=offset, limit=limit)
         report["settings"] = dict(algorithm="rgb-grid-v1", source_id=source_id, offset=offset,
                                   limit=limit, max_distance=max_distance, min_sharpness=min_sharpness)
+        return self.analyze(self.images, report, max_distance, min_sharpness)
+
+    @staticmethod
+    def analyze(images, report, max_distance=DEFAULT_DISTANCE, min_sharpness=DEFAULT_SHARPNESS,
+                *, tolerate_damage=False):
+        """Score a bounded page from one retention-checked source."""
+        require(len(report["frames"]) <= MAX_FRAMES)
         exact, anchors = {}, {}
         groups = []
         for frame in report["frames"]:
@@ -112,9 +119,16 @@ class FrameSelection:
                 continue
 
             width, height = frame["width"], frame["height"]
-            require(supported_size(width, height),
-                    "Review requires decoded video dimensions within the import limits.")
-            features = measure(self.images.pixels(frame), width, height)
+            try:
+                require(supported_size(width, height),
+                        "Review requires decoded video dimensions within the import limits.")
+                features = measure(images.pixels(frame), width, height)
+            except WorkspaceError:
+                if not tolerate_damage:
+                    raise
+                frame["state"] = "unavailable"
+                signals.append("unavailable")
+                continue
             frame.update(rgb_sha256=features.digest, sharpness=features.sharpness)
             if features.empty:
                 signals.append("empty")
@@ -156,7 +170,19 @@ class FrameSelection:
         require(type(revision) is int and (project_id, revision) ==
                 (snapshot["project_id"], snapshot["revision"]), "Project conflict. Reopen before saving.")
         require(any(f["frame_id"] == frame_id for f in snapshot["frames"]), "Unknown frame ID.")
-        decision = dict(frame_id=frame_id, choice=choice, reason=reason)
-        project.setdefault("frame_decisions", []).append(decision)
-        saved = self.workspace.save(project)
+        saved = self.save_choice(self.workspace, project, frame_id, choice, reason)
+        decision = saved["frame_decisions"][-1]
         return dict(project_id=project_id, revision=saved["snapshot"]["revision"], decision=decision)
+
+    @staticmethod
+    def save_choice(workspace, project, frame_id, choice, reason):
+        """Append without mutating the caller's snapshot on conflict."""
+        try:
+            identifier(reason)
+        except WorkspaceError:
+            raise WorkspaceError("Enter a reason code (1-64 lowercase letters, digits, _ or -, "
+                                 "starting with a letter).") from None
+        require(choice in FRAME_CHOICES, "Choose include, exclude or reset.")
+        decision = dict(frame_id=frame_id, choice=choice, reason=reason)
+        return workspace.save(dict(project, frame_decisions=[
+            *project.get("frame_decisions", ()), decision]))

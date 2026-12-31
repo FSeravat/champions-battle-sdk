@@ -1,5 +1,6 @@
 """Use real Win32 controls and the dialog message pump without showing a window."""
 
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.services.workspace import Workspace
 
@@ -57,6 +59,87 @@ class WindowSmoke(unittest.TestCase):
             self.assertTrue(native.dialog_message(window.hwnd, byref(message)))
             self.assertTrue(window.step())
             self.assertEqual(window.session.page, page)
+
+    def key(self, code):
+        self.assertTrue(native.user.PostMessageW(native.focus_window(), 0x100, code, 1))
+        deadline = time.monotonic() + 5
+        while self.window.session.pending is None:
+            self.assertLess(time.monotonic(), deadline)
+            self.assertTrue(self.window.step())
+        self.wait()
+
+    def test_browser_keyboard_focus_review_and_resume(self):
+        store = LocalStore(self.first)
+        legacy = json.loads(Path(__file__).with_name("storage-v1.json").read_bytes())
+        snapshot = legacy["snapshot"]
+        snapshot["sources"][0]["authorization"].update(status="granted", scope=["retain"], expires="never")
+        first = snapshot["frames"][0]
+        snapshot["frames"].extend(dict(first, frame_id=f"frame-{i}", index=i, time_ms=i * 40)
+                                  for i in range(1, 10))
+        store.path.write_text(json.dumps(legacy), encoding="utf-8")
+        workspace = Workspace(store)
+        workspace.migrate()
+        cache = FrameCache(self.first)
+        with cache.session(1000):
+            for frame in snapshot["frames"][:3]:
+                with cache.publish(frame, [bytes(range(24))], lambda: None):
+                    pass
+        window = self.window
+        window.write("folder", str(self.first))
+        self.click("Open")
+        self.wait()
+        self.click("Browser")
+        self.wait()
+        self.assertEqual(native.focus_window(), window.handles["row0"])
+        self.assertIn("Exact rows", window.read("details"))
+        self.assertIn("clips/a.raw", window.read("video"))
+        self.click("actual")
+        self.assertEqual(window.viewport.scale, 1)
+        self.click("larger")
+        self.assertEqual(window.viewport.scale, 2)
+        self.key(ord("D"))
+        self.assertEqual(native.focus_window(), window.handles["row1"])
+        self.assertEqual(window.viewport.scale, 2)
+        window.focus("reason")
+        self.assertIsNone(window.shortcut(MSG(hWnd=native.focus_window(), wParam=ord("D"))))
+        self.click("exclude")
+        self.wait(error=True)
+        self.assertIn("reason code", window.read("status"))
+        self.assertNotIn("frame_decisions", workspace.open())
+        window.write("reason", "confirmed-repeat")
+        self.click("exclude")
+        self.wait()
+        self.assertIn("Excluded", window.read("details"))
+        self.assertIn("confirmed-repeat", window.read("details"))
+        for mode in ("Pending", "Completed", "Included", "Excluded", "All"):
+            self.click("filter")
+            self.wait()
+            self.assertIn(mode, window.read("filter"))
+            if mode == "Completed":
+                self.assertIn("No matching frames", window.read("details"))
+                self.assertIsNone(window.bitmap)
+            if mode == "Excluded":
+                self.assertEqual(window.read("frame"), "frame-1")
+                self.assertIn("1 of 1", window.read("range"))
+        self.key(0x22)
+        self.assertIn("missing", window.read("details"))
+        self.assertIsNone(window.bitmap)
+        self.key(0x27)
+        self.assertEqual(window.read("frame"), "frame-9")
+        native.send(window.hwnd, native.WM_CLOSE, 0, 0)
+        self.assertTrue(window.step())
+        self.wait()
+        self.assertFalse(window.step())
+        window.close()
+        self.launch()
+        self.window.write("folder", str(self.first))
+        self.click("Open")
+        self.wait()
+        self.click("Browser")
+        self.wait()
+        self.assertIn("frame-9", self.window.read("details"))
+        self.key(0x21)
+        self.assertIn("Excluded", self.window.read("row1"))
 
     def test_create_save_duplicate_and_reopen_after_restart(self):
         window = self.window

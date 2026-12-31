@@ -2,7 +2,7 @@
 
 from collections import deque
 import ctypes as c
-from ctypes.wintypes import BOOL, HWND, LPARAM, MSG, UINT, WPARAM
+from ctypes.wintypes import BOOL, HDC, HWND, LPARAM, MSG, RECT, UINT, WPARAM
 import struct
 
 user = c.WinDLL("user32", use_last_error=True)
@@ -32,6 +32,10 @@ get_message = bind("GetMessageW", BOOL, Message, HWND, UINT, UINT)
 dialog_message = bind("IsDialogMessageW", BOOL, HWND, Message)
 translate = bind("TranslateMessage", BOOL, Message)
 dispatch = bind("DispatchMessageW", LPARAM, Message)
+key_state = bind("GetKeyState", c.c_short, c.c_int)
+client_rect = bind("GetClientRect", BOOL, HWND, c.POINTER(RECT))
+invalidate = bind("InvalidateRect", BOOL, HWND, c.POINTER(RECT), BOOL)
+fill_rect = bind("FillRect", c.c_int, HDC, c.POINTER(RECT), c.c_void_p)
 
 WM_CLOSE, WM_NEXTDLGCTL, WM_COMMAND, WM_TIMER = 0x10, 0x28, 0x111, 0x113
 BM_SETCHECK, BM_CLICK = 0xF1, 0xF5
@@ -40,6 +44,34 @@ TABSTOP, BORDER, READONLY = 0x10000, 0x800000, 0x800
 
 delete_object = gdi.DeleteObject
 delete_object.argtypes = [c.c_void_p]
+
+
+class DrawItem(c.Structure):
+    _fields_ = [(name, UINT) for name in ("kind", "control", "index", "action", "state")] + [
+        ("window", HWND), ("dc", HDC), ("bounds", RECT), ("data", c.c_size_t)]
+
+
+stretch = gdi.StretchDIBits
+stretch.argtypes = [HDC] + [c.c_int] * 8 + [c.c_void_p, c.c_void_p, UINT, c.c_ulong]
+gdi.SetStretchBltMode.argtypes = [HDC, c.c_int]
+gdi.SetBrushOrgEx.argtypes = [HDC, c.c_int, c.c_int, c.c_void_p]
+
+
+def paint(draw, bitmap, viewport):
+    fill_rect(draw.dc, c.byref(draw.bounds), 4 + 1)  # COLOR_MENU
+    if bitmap and viewport:
+        pixels = (c.c_ubyte * len(bitmap.pixels)).from_buffer(bitmap.pixels)
+        # Average when shrinking, keep hard pixel edges for inspection above 1:1.
+        gdi.SetStretchBltMode(draw.dc, 4 if viewport.scale < 1 else 3)
+        gdi.SetBrushOrgEx(draw.dc, 0, 0, None)
+        stretch(draw.dc, viewport.x, viewport.y, *viewport.size,
+                0, 0, bitmap.width, bitmap.height, pixels, bitmap.header, 0, 0x00CC0020)
+
+
+def dimensions(handle):
+    rect = RECT()
+    client_rect(handle, c.byref(rect))
+    return rect.right, rect.bottom
 
 
 def heading_font(handle):
@@ -79,7 +111,7 @@ class Layout:
     def template(self):
         # Caption, system menu, minimize box, DS_CENTER and DS_SETFONT.
         data = struct.pack("<IIHhhhhHH", 0x00CA0840, 0, len(self.controls),
-                           0, 0, 434, 295, 0, 0)
+                           0, 0, 534, 332, 0, 0)
         data += wide("Dataset Studio") + struct.pack("<H", 9) + wide("Segoe UI")
         for control in self.controls:
             data += bytes(-len(data) % 4) + control
@@ -89,10 +121,14 @@ class Layout:
 class Dialog:
     def __init__(self, layout):
         self.commands = deque()
+        self.bitmap = self.viewport = None
 
         # Keep Python work outside the native callback, including worker errors.
         @Procedure
         def procedure(hwnd, message, wparam, lparam):
+            if message == 0x2B and wparam:  # WM_DRAWITEM, owner-drawn preview
+                paint(DrawItem.from_address(lparam), self.bitmap, self.viewport)
+                return 1
             if message == WM_CLOSE or (message == WM_COMMAND and wparam == 2):
                 self.commands.append("Close")
                 return 1
@@ -123,6 +159,9 @@ class Dialog:
     def focus(self, key):
         send(self.hwnd, WM_NEXTDLGCTL, self.handles[key], 1)
 
+    def shortcut(self, message):
+        return None
+
     def next_command(self):
         message = MSG()
         while not self.commands:
@@ -133,6 +172,10 @@ class Dialog:
                 return "Close"
             if message.hWnd == self.hwnd and message.message == WM_TIMER:
                 return "Tick"
+            if message.message == 0x100 and key_state(0x11) >= 0:  # WM_KEYDOWN without Ctrl
+                command = self.shortcut(message)
+                if command:
+                    return command
             if not dialog_message(self.hwnd, c.byref(message)):
                 translate(c.byref(message))
                 dispatch(c.byref(message))

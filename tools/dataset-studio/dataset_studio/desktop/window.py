@@ -4,6 +4,7 @@ import sys
 
 from dataset_studio.adapters.preferences import Preferences
 from dataset_studio.desktop import win32 as native
+from dataset_studio.desktop.browser import BrowserControls, browser_layout
 from dataset_studio.desktop.session import Session
 
 JOB_ROWS = 6
@@ -14,16 +15,16 @@ def layout():
     page = None
 
     def label(key, text, y, height=12, style=0x80):  # SS_NOPREFIX
-        form.add(key, native.STATIC, text, 14, y, 406, height, style, page)
+        form.add(key, native.STATIC, text, 14, y, 506, height, style, page)
 
-    def field(key, y, height=16, style=0x80):
-        form.add(key, native.EDIT, "", 14, y, 406, height,
+    def field(key, y, height=16, style=0x80, x=14, width=506):
+        form.add(key, native.EDIT, "", x, y, width, height,
                  native.TABSTOP | native.BORDER | style, page)
 
     def button(key, text, x, y=220, width=80, style=0):
         form.add(key, native.BUTTON, text, x, y, width, 19, native.TABSTOP | style, page)
 
-    titles = ("&Projects", "P&rogress", "&Jobs", "&Storage")
+    titles = ("&Projects", "&Browser", "P&rogress", "&Jobs", "&Storage")
     for i, (key, title) in enumerate(zip(Session.pages, titles, strict=True)):
         button(key, title, 14 + i * 103, 12, 97, 0x1002)  # Push-like checkbox
     label("title", "No active project", 40, 18, 0x4080)  # SS_ENDELLIPSIS
@@ -31,8 +32,8 @@ def layout():
           style=0x8080)  # SS_PATHELLIPSIS
     label("summary", "", 74)
     label("divider", "", 93, 1, 0x10)
-    label("footer", "", 251, 1, 0x10)
-    label("status", "", 262, 28)
+    label("footer", "", 300, 1, 0x10)
+    label("status", "", 306, 24)
 
     page = "Projects"
     label("folder-label", "Project folder or destination for a copy", 106)
@@ -44,6 +45,9 @@ def layout():
     button("Create", "&Create", 14)
     button("Open", "&Open", 101)
     button("Duplicate", "&Duplicate", 188)
+
+    page = "Browser"
+    browser_layout(form, field, button)
 
     page = "Progress"
     label("progress-hint", "Use existing IDs to save your position. Clear both fields to start over.", 106)
@@ -70,12 +74,13 @@ def layout():
     return form
 
 
-class Window(native.Dialog):
+class Window(BrowserControls, native.Dialog):
     def __init__(self, environment, *, visible=True):
         super().__init__(layout())
         self.heading = native.heading_font(self.handles["title"])
         self.session = Session(Preferences(environment))
         self.offset = 0
+        self.leaving = None
         self.session.load_storage()
         self.refresh()
         if visible:
@@ -83,7 +88,16 @@ class Window(native.Dialog):
         self.navigate("Projects")
 
     def navigate(self, page):
+        session = self.session
+        if page == "Browser" and session.page != page:
+            if not session.can_leave_project():
+                self.refresh()
+                return
+            session.browse()
+            self.refresh()
         focus = self.session.navigate(page)
+        for key in ("title", "location", "summary", "divider"):
+            native.show(self.handles[key], 0 if page == "Browser" else 5)
         for key, owner in self.pages.items():
             if owner:
                 native.show(self.handles[key], 5 if owner == page else 0)
@@ -102,6 +116,7 @@ class Window(native.Dialog):
         prefix = "Error   |   " if session.failed else "Offline   |   "
         self.write("status", prefix + session.status + ("" if idle else " in progress..."))
         self.refresh_jobs()
+        self.refresh_browser()
 
     def refresh_jobs(self):
         project = self.session.project
@@ -119,6 +134,7 @@ class Window(native.Dialog):
     def collect(self):
         session = self.session
         previous = session.project
+        operation = session.status
         if not session.poll():
             return
         if previous is not session.project:
@@ -128,11 +144,25 @@ class Window(native.Dialog):
             self.write("summary", project.summary)
             self.show_cursor()
             self.offset = 0
+            self.write("reason", "")
+            if operation == "Review":
+                session.browse()
+        elif operation == "Browse":
+            self.show_cursor()
+            self.display_preview()
         elif not session.failed:
             self.write("default", str(session.default or ""))
             if session.default:
                 self.write("folder-hint", "Default folder    " + str(session.default))
         self.refresh()
+        if self.leaving and not session.pending:
+            target, self.leaving = self.leaving, None
+            if not session.failed:
+                self.commands.appendleft(target)
+            elif operation == "Save":
+                session.view = None
+                self.display_preview()
+                self.navigate("Progress")
         # Restore editing focus only if the user hasn't moved away.
         if native.focus_window() == self.handles[session.page]:
             self.focus(session.navigate(session.page))
@@ -145,6 +175,21 @@ class Window(native.Dialog):
             return True
         if session.project and session.pending is None:
             session.cursor = self.read("frame"), self.read("sample")
+        if session.page == "Browser":
+            if command in (*session.pages, "Close") and command != "Browser":
+                if session.pending or session.dirty:
+                    self.leaving = command
+                    if not session.pending:
+                        session.save()
+                    self.refresh()
+                    return True
+                session.view = None
+                self.display_preview()
+                self.write("reason", "")
+            elif command != "Browser":
+                if not session.pending:
+                    self.browser_command(command)
+                return True
         if command in session.pages:
             self.navigate(command)
             return True

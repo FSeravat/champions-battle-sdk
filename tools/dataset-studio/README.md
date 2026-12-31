@@ -13,6 +13,8 @@ Use [source reviews](../../docs/dataset-studio-provenance.md) to record
 permissions, group related clips and check export rights for selected labels.
 Use [project extract](../../docs/dataset-studio-extraction.md) for local
 MP4 H.264 and HEVC with the approved external executable. Use the
+[Windows measurements](../../docs/dataset-studio-performance.md) to plan
+cache space and retry interrupted jobs. Use the
 [frame catalog](../../docs/dataset-studio-catalog.md) to page through
 frames, inspect their extraction settings and find missing images.
 There is no installer yet.

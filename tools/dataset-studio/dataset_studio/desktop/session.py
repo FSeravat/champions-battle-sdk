@@ -9,7 +9,8 @@ from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.desktop.preview import Bitmap
 from dataset_studio.domain.project import WorkspaceError, require
-from dataset_studio.services.browser import Browser, Page
+from dataset_studio.services.annotations import save_region
+from dataset_studio.services.browser import Browser, Page, completed
 from dataset_studio.services.provenance import require_use
 from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.workspace import Workspace
@@ -56,12 +57,28 @@ class Project:
             saved = workspace.save(updated)
         return Project(self.folder, saved, store.version)
 
+    def edit_region(self, frame_id, sample_id, box):
+        store = LocalStore(self.folder)
+        saved = save_region(Workspace(store), self.data, frame_id, sample_id, box)
+        return Project(self.folder, saved, store.version)
+
 
 @dataclass
 class View:
     page: Page
     bitmap: Bitmap | None = None
     notice: str = ""
+
+    def refresh_regions(self, project):
+        """Reuse decoded pixels and page comparisons unless filter membership changes."""
+        frame = self.page.current
+        key = frame["frame_id"]
+        done = key in completed(project.data["snapshot"]["annotations"], {key})
+        if done != frame["completed"] and self.page.mode in ("Pending", "Completed"):
+            return None
+        rows = self.page.rows.copy()
+        rows[self.page.index] = dict(frame, completed=done)
+        return replace(self, page=replace(self.page, rows=rows))
 
 
 def browse(project, previous=None, *, source=None, mode="All", index=None, forward=None):
@@ -179,6 +196,11 @@ class Session:
         if self.view and self.view.page.current:
             self.start("Review", self.project.save, *self.cursor, choice=choice, reason=reason)
 
+    def edit_region(self, sample_id, box):
+        if self.view and self.view.bitmap:
+            self.start("Region", self.project.edit_region, self.view.page.current["frame_id"],
+                       sample_id, box)
+
     def reset(self):
         if self.project is not None and self.pending is None:
             self.cursor = self.project.cursor
@@ -217,7 +239,7 @@ class Session:
             if isinstance(result, Project):
                 self.project = result
                 self.cursor = result.cursor
-                self.view = None
+                self.view = self.view.refresh_regions(result) if self.status == "Region" else None
             elif isinstance(result, View):
                 self.view = result
                 if result.page.current:
@@ -234,6 +256,7 @@ class Session:
                 "Duplicate": "Copy created and opened.",
                 "Save": "Progress saved.",
                 "Review": "Review and position saved.",
+                "Region": "Region change and position saved.",
                 "Browse": "Position saves when leaving Browser.",
             }.get(self.status, "Ready")
             self.failed = False

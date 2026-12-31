@@ -5,6 +5,8 @@ import ctypes as c
 from ctypes.wintypes import BOOL, HDC, HWND, LPARAM, MSG, RECT, UINT, WPARAM
 import struct
 
+from dataset_studio.desktop.canvas import HANDLE, corners
+
 user = c.WinDLL("user32", use_last_error=True)
 gdi = c.WinDLL("gdi32")
 Procedure = c.WINFUNCTYPE(c.c_ssize_t, HWND, UINT, WPARAM, LPARAM)
@@ -36,6 +38,11 @@ key_state = bind("GetKeyState", c.c_short, c.c_int)
 client_rect = bind("GetClientRect", BOOL, HWND, c.POINTER(RECT))
 invalidate = bind("InvalidateRect", BOOL, HWND, c.POINTER(RECT), BOOL)
 fill_rect = bind("FillRect", c.c_int, HDC, c.POINTER(RECT), c.c_void_p)
+frame_rect = bind("FrameRect", c.c_int, HDC, c.POINTER(RECT), c.c_void_p)
+capture = bind("SetCapture", HWND, HWND)
+captured = bind("GetCapture", HWND)
+release = bind("ReleaseCapture", BOOL)
+WM_MOVE_MOUSE, WM_DOWN, WM_UP = 0x200, 0x201, 0x202
 
 WM_CLOSE, WM_NEXTDLGCTL, WM_COMMAND, WM_TIMER = 0x10, 0x28, 0x111, 0x113
 BM_SETCHECK, BM_CLICK = 0xF1, 0xF5
@@ -55,9 +62,11 @@ stretch = gdi.StretchDIBits
 stretch.argtypes = [HDC] + [c.c_int] * 8 + [c.c_void_p, c.c_void_p, UINT, c.c_ulong]
 gdi.SetStretchBltMode.argtypes = [HDC, c.c_int]
 gdi.SetBrushOrgEx.argtypes = [HDC, c.c_int, c.c_int, c.c_void_p]
+gdi.CreateSolidBrush.argtypes = [c.c_ulong]
+gdi.CreateSolidBrush.restype = c.c_void_p
 
 
-def paint(draw, bitmap, viewport):
+def paint(draw, bitmap, viewport, canvas=None):
     fill_rect(draw.dc, c.byref(draw.bounds), 4 + 1)  # COLOR_MENU
     if bitmap and viewport:
         pixels = (c.c_ubyte * len(bitmap.pixels)).from_buffer(bitmap.pixels)
@@ -66,6 +75,26 @@ def paint(draw, bitmap, viewport):
         gdi.SetBrushOrgEx(draw.dc, 0, 0, None)
         stretch(draw.dc, viewport.x, viewport.y, *viewport.size,
                 0, 0, bitmap.width, bitmap.height, pixels, bitmap.header, 0, 0x00CC0020)
+        if canvas:
+            paint_boxes(draw.dc, canvas)
+
+
+def paint_boxes(dc, canvas):
+    # COLORREF is 0x00bbggrr. A dark outline keeps both colors visible on light frames.
+    black, cyan, gold = [gdi.CreateSolidBrush(color) for color in (0, 0xFFEE40, 0x20CEFF)]
+    try:
+        for box, selected in canvas.overlays():
+            left, top, right, bottom = box
+            frame_rect(dc, RECT(left - 1, top - 1, right + 1, bottom + 1), black)
+            frame_rect(dc, RECT(*box), gold if selected else cyan)
+            if selected:
+                for x, y in corners(box):
+                    handle = RECT(x - HANDLE, y - HANDLE, x + HANDLE + 1, y + HANDLE + 1)
+                    fill_rect(dc, handle, gold)
+                    frame_rect(dc, handle, black)
+    finally:
+        for brush in (black, cyan, gold):
+            delete_object(brush)
 
 
 def dimensions(handle):
@@ -122,12 +151,17 @@ class Dialog:
     def __init__(self, layout):
         self.commands = deque()
         self.bitmap = self.viewport = None
+        self.canvas = self.crop = self.crop_view = None
 
         # Keep Python work outside the native callback, including worker errors.
         @Procedure
         def procedure(hwnd, message, wparam, lparam):
             if message == 0x2B and wparam:  # WM_DRAWITEM, owner-drawn preview
-                paint(DrawItem.from_address(lparam), self.bitmap, self.viewport)
+                draw = DrawItem.from_address(lparam)
+                if draw.window == self.handles["crop"]:
+                    paint(draw, self.crop, self.crop_view)
+                else:
+                    paint(draw, self.bitmap, self.viewport, self.canvas)
                 return 1
             if message == WM_CLOSE or (message == WM_COMMAND and wparam == 2):
                 self.commands.append("Close")
@@ -170,6 +204,12 @@ class Dialog:
                 raise c.WinError(c.get_last_error())
             if result == 0:
                 return "Close"
+            if self.canvas and message.hWnd == self.handles["preview"] and (
+                    message.message == WM_DOWN or
+                    (self.canvas.anchor and message.message in (WM_MOVE_MOUSE, WM_UP))):
+                # Mouse capture can deliver negative client coordinates outside the control.
+                return (message.message, c.c_short(message.lParam).value,
+                        c.c_short(message.lParam >> 16).value)
             if message.hWnd == self.hwnd and message.message == WM_TIMER:
                 return "Tick"
             if message.message == 0x100 and key_state(0x11) >= 0:  # WM_KEYDOWN without Ctrl

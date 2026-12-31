@@ -101,6 +101,10 @@ class Window(BrowserControls, native.Dialog):
         for key, owner in self.pages.items():
             if owner:
                 native.show(self.handles[key], 5 if owner == page else 0)
+        if page == "Browser":
+            self.show_panel()
+            if self.editing:
+                focus = "boxes"
         for key in self.session.pages:
             native.send(self.handles[key], native.BM_SETCHECK, int(key == page), 0)
         self.focus(focus)
@@ -144,8 +148,11 @@ class Window(BrowserControls, native.Dialog):
             self.write("summary", project.summary)
             self.show_cursor()
             self.offset = 0
-            self.write("reason", "")
-            if operation == "Review":
+            if operation != "Region":
+                self.write("reason", "")
+            if operation == "Region" and session.view:
+                self.display_preview()
+            elif operation in ("Review", "Region"):
                 session.browse()
         elif operation == "Browse":
             self.show_cursor()
@@ -165,15 +172,19 @@ class Window(BrowserControls, native.Dialog):
                 self.navigate("Progress")
         # Restore editing focus only if the user hasn't moved away.
         if native.focus_window() == self.handles[session.page]:
-            self.focus(session.navigate(session.page))
+            self.focus("boxes" if self.editing and not session.pending else session.navigate(session.page))
 
     def step(self):
         command = self.next_command()
         session = self.session
         if command == "Tick":
+            if self.canvas and self.canvas.anchor and native.captured() != self.handles["preview"]:
+                self.cancel_drag()
             self.collect()
             return True
-        if session.project and session.pending is None:
+        if not isinstance(command, tuple):
+            self.cancel_drag()
+        if session.project and session.pending is None and session.page != "Browser":
             session.cursor = self.read("frame"), self.read("sample")
         if session.page == "Browser":
             if command in (*session.pages, "Close") and command != "Browser":

@@ -41,6 +41,41 @@ to check boundaries. The desktop scans the open workspace metadata
 checks cache entries and scores images one at a time for the current
 page, then builds a display bitmap only for the selection.
 
+## Edit text regions
+
+Open a ready frame and choose **Boxes** or press **B** outside a text
+field. The crop panel replaces the frame list. To save changes the
+source needs a current [permission review](dataset-studio-provenance.md)
+covering capture, retention and annotation. Return with **Frames** or **B**.
+
+| Gesture or key | Effect |
+| --- | --- |
+| Drag on empty image space | Draw from either corner. A click or a line creates nothing. |
+| New or N, then drag | Start a new box even inside another one. |
+| Click a box | Select it in gold and preview its crop. Other active OCR boxes are cyan. |
+| Next or C | Cycle through all active boxes, including identical or overlapping ones. |
+| Drag inside the selection | Move the whole box without changing its size. |
+| Drag a gold corner | Resize against the opposite corner, down to one pixel per axis. |
+| Esc | Cancel the current gesture and clear the selection. |
+| Delete | Remove the selection from the canvas immediately. Its ID and data remain as an excluded annotation with reason `deleted`. |
+
+Release the mouse to save a changed box and refresh the crop. Edges
+stop at the frame boundary. Each new box gets a separate pending OCR
+sample with unknown taxonomy, null text and reason `untranscribed`.
+Moving or resizing preserves its ID, text and taxonomy, increments its
+revision and returns it to pending. If the frame stops matching the
+current review filter, the browser returns to **All**. On a save error
+the previous boxes remain in place. Reopen after a project conflict.
+
+The panel shows width and height followed by `(left, top, right, bottom)`
+in original decoded pixels. The top left is (0, 0). Right and bottom
+are exclusive and may equal the image width and height. For example,
+`(2, 1, 5, 3)` includes columns 2 through 4 and rows 1 and 2. Pointer
+positions snap to the nearest decoded boundary after removing zoom,
+pan and margins. Zoom in for finer placement. The preview copies those
+pixels from the unmarked frame and scales only the display to fit the
+panel. Zoom, pan and overlays never modify the crop or cached file.
+
 ## Filter, decide and resume
 
 Click **Filter** to cycle through **All**, **Pending**, **Completed**,

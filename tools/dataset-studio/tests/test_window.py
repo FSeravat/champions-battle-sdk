@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
+from dataset_studio.services.provenance import record
 from dataset_studio.services.workspace import Workspace
 
 if sys.platform == "win32":
@@ -140,6 +141,85 @@ class WindowSmoke(unittest.TestCase):
         self.assertIn("frame-9", self.window.read("details"))
         self.key(0x21)
         self.assertIn("Excluded", self.window.read("row1"))
+
+    def test_canvas_pointer_gestures_crop_and_delete(self):
+        store = LocalStore(self.first)
+        store.path.write_bytes(Path(__file__).with_name("storage-v1.json").read_bytes())
+        workspace = Workspace(store)
+        snapshot = workspace.migrate()["snapshot"]
+        record(workspace, snapshot["project_id"], snapshot["revision"], "source-a",
+               status="granted", reviewer="test", evidence="synthetic", expires="never",
+               scope=["capture", "retain", "annotate"])
+        cache = FrameCache(self.first)
+        with cache.session(1000):
+            with cache.publish(snapshot["frames"][0], [bytes(range(24))], lambda: None):
+                pass
+        window = self.window
+        window.write("folder", str(self.first))
+        self.click("Open")
+        self.wait()
+        self.click("Browser")
+        self.wait()
+        window.write("reason", "keep-context")
+        self.click("boxes")
+
+        def mouse(event, x, y):
+            x, y = window.viewport.display(x, y)
+            self.assertTrue(native.user.PostMessageW(window.handles["preview"], event, 0, x | y << 16))
+            deadline = time.monotonic() + 5
+            while True:
+                self.assertLess(time.monotonic(), deadline)
+                command = window.next_command()
+                if command != "Tick":
+                    break
+            self.assertEqual(command, (event, x, y))
+            window.commands.append(command)
+            self.assertTrue(window.step())
+
+        self.click("newBox")
+        mouse(native.WM_DOWN, 0, 0)
+        mouse(native.WM_MOVE_MOUSE, 2, 1)
+        native.release()
+        window.commands.append("Tick")
+        self.assertTrue(window.step())
+        self.assertIsNone(window.canvas.anchor)
+        self.assertIsNone(window.canvas.draft)
+        self.assertEqual(len(workspace.open()["snapshot"]["annotations"]), 1)
+        self.click("newBox")
+        mouse(native.WM_DOWN, 1, 0)
+        mouse(native.WM_MOVE_MOUSE, 3, 2)
+        self.assertEqual(window.canvas.draft, (1, 0, 3, 2))
+        mouse(native.WM_UP, 3, 2)
+        self.wait()
+        self.assertEqual(window.canvas.box, (1, 0, 3, 2))
+        self.assertEqual(window.crop.pixels, bytes([5, 4, 3, 8, 7, 6, 0, 0, 17, 16, 15, 20, 19, 18, 0, 0]))
+        self.click("larger")
+        mouse(native.WM_DOWN, 2, 1)
+        mouse(native.WM_UP, 3, 1)
+        self.wait()
+        self.assertEqual(window.canvas.box, (2, 0, 4, 2))
+        self.click("fit")
+        mouse(native.WM_DOWN, 2, 0)
+        mouse(native.WM_UP, 3, 1)
+        self.wait()
+        self.assertEqual(window.canvas.box, (3, 1, 4, 2))
+        self.click("nextBox")
+        self.assertEqual(window.canvas.selected, "label-a")
+        self.click("nextBox")
+        self.key(0x2E)
+        self.assertIsNone(window.crop)
+        self.assertEqual(window.canvas.boxes, {"label-a": (0, 0, 4, 2)})
+        self.assertEqual(workspace.open()["snapshot"]["annotations"][1]["review"], "excluded")
+        self.assertEqual(window.read("reason"), "keep-context")
+        self.click("filter")
+        self.wait()
+        self.assertEqual(window.session.view.page.mode, "Pending")
+        self.click("nextBox")
+        self.click("deleteBox")
+        self.wait()
+        self.assertEqual(window.session.view.page.mode, "All")
+        self.assertIn("Completed", window.read("details"))
+        self.assertFalse(window.canvas.boxes)
 
     def test_create_save_duplicate_and_reopen_after_restart(self):
         window = self.window

@@ -67,9 +67,11 @@ $sourceId = $first.source_id
 
 Group untransformed inputs by origin (`synthetic` or `recording`), creation
 date and verified retention grant. Supply its redacted decision ID and
-inclusive expiry (YYYY-MM-DD or `never`). Use the example grant only for
+first prohibited UTC day (YYYY-MM-DD or `never`). Use the example grant only for
 your own synthetic tests. The caller attests to retention permission.
 No other scope is granted. Keep evidence privately outside the project.
+Follow the [source review workflow](dataset-studio-provenance.md) before
+further use. Verify dates entered under the earlier inclusive convention.
 
 For files over 1 GB, probe first. The adapter seeks across media payloads
 and reads at most 128 KiB of headers per file. It limits dimensions to

@@ -146,6 +146,34 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(self.workspace["annotations"][:2], [row["annotation"] for row in self.rows])
         self.assertEqual(self.workspace, json.loads(json.dumps(self.workspace)))
 
+    def test_reviewed_lineage_matches_manifest_contract(self):
+        from dataset_studio.adapters.local import LocalStore
+        from dataset_studio.services.provenance import export_lineage, record
+        from dataset_studio.services.workspace import Workspace
+
+        with tempfile.TemporaryDirectory() as folder:
+            workspace = Workspace(LocalStore(Path(folder)))
+            project = workspace.create("Private")
+            snapshot = project["snapshot"]
+            for key in ("sources", "frames", "annotations"):
+                snapshot[key] = self.workspace[key]
+            project["paths"]["source-a"] = "private.raw"
+            project = workspace.save(project)
+            key = snapshot["project_id"]
+            for distribution in ("local", "redistributable"):
+                labels = ["export", "evaluate"]
+                if distribution == "redistributable":
+                    labels.append("redistribute")
+                project = record(workspace, key, project["snapshot"]["revision"], "source-a",
+                                 status="granted", reviewer="test", evidence="proof", expires="never",
+                                 scope=["capture", "retain", "annotate", *labels], labels=labels)
+                revision = project["snapshot"]["revision"]
+                lineage = export_lineage(workspace, key, revision, ["label-a", "label-b"],
+                                         distribution=distribution)
+                self.manifest.update(lineage)
+                self.manifest["validation"]["snapshot_revision"] = revision
+                check_export(self.manifest, self.rows)
+
     def test_synthetic_packages(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

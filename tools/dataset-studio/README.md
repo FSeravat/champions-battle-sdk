@@ -9,6 +9,8 @@ save progress, duplicate and migrate local workspaces. Configure
 with `project taxonomy`. Use the
 [video commands](../../docs/dataset-studio-video.md) to inspect headers,
 register local videos and update their locations after a move.
+Use [source reviews](../../docs/dataset-studio-provenance.md) to record
+permissions, group related clips and check export rights for selected labels.
 Use [project extract](../../docs/dataset-studio-extraction.md) for local
 MP4 H.264 and HEVC with the approved external executable. Use the
 [frame catalog](../../docs/dataset-studio-catalog.md) to page through

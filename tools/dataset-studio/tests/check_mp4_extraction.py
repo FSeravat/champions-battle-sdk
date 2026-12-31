@@ -64,14 +64,16 @@ class CompressedTests(unittest.TestCase):
         self.assertEqual(result["jobs"]["seek"], "completed")
         self.command("extract", project, imported["source_id"], "periodic", "--media-root",
                      media, "--ffmpeg", FF, "--interval-ms", "1200", "--quota-bytes", "200000")
-        frames = json.loads((project / "project.studio.json").read_bytes())["snapshot"]["frames"]
+        frames = self.command("frames", project, "--state", "ready")["frames"]
+        detail = self.command("inspect-frame", project, frames[0]["frame_id"])
+        self.assertEqual([item["job_id"] for item in detail["extractions"]], ["periodic", "seek"])
         self.assertEqual(sorted(frame["index"] for frame in frames), [0, 1, 2, 20, 23, 40, 49])
         cache = project / "studio-frames"
         self.assertEqual(len(list(cache.glob("*.ppm"))), 7)
         for frame in frames:
             index = frame["index"]
             self.assertEqual(frame["time_ms"], (index + index // 2) * 40)
-            pixels = (cache / ("image-" + frame["frame_id"] + ".ppm")).read_bytes()
+            pixels = (project / frame["image_path"]).read_bytes()
             self.assertEqual(pixels, b"P6\n128 64\n255\n" + reference[index * size:(index + 1) * size])
 
 

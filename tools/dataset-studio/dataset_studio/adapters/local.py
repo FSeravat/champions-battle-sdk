@@ -13,13 +13,13 @@ UNSAFE = "Select an existing local directory outside the checkout without links.
 IO_ERROR = "Workspace I/O failed. Check space and permissions, then reopen before retrying."
 
 
-def plain_file(path):
+def plain_file(path, *, size=None):
     """Never follow a link, junction or other reparse point in a selected tree."""
     info = path.lstat()
     require(not stat.S_ISLNK(info.st_mode) and
             not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT,
             UNSAFE)
-    return stat.S_ISREG(info.st_mode)
+    return stat.S_ISREG(info.st_mode) and (size is None or info.st_size == size)
 
 
 def directory(root):

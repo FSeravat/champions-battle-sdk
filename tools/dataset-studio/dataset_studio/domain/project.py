@@ -133,6 +133,14 @@ def video_record(video):
         integer(part, 1)
 
 
+def validate_box(box, width, height):
+    message = "Invalid annotation box. Check decoded frame dimensions."
+    require(isinstance(box, (list, tuple)) and len(box) == 4 and
+            all(type(value) is int for value in box), message)
+    left, top, right, bottom = box
+    require(0 <= left < right <= width and 0 <= top < bottom <= height, message)
+
+
 def annotation_record(item, frames, taxonomy):
     fields(item, "schema_version sample_id revision frame_id box category_id language "
                  "layout_id review reason type type_version payload")
@@ -144,11 +152,7 @@ def annotation_record(item, frames, taxonomy):
     language(item["language"])
     frame = frames[item["frame_id"]]
     require(isinstance(item["box"], list))
-    left, top, right, bottom = item["box"]
-    for value in item["box"]:
-        integer(value)
-    require(left < right <= frame["width"] and top < bottom <= frame["height"],
-            "Invalid annotation box. Check decoded frame dimensions.")
+    validate_box(item["box"], frame["width"], frame["height"])
     review, reason = item["review"], item["reason"]
     require(review in ("pending", "verified", "excluded"))
     if reason is not None:

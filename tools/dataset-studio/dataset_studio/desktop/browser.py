@@ -1,8 +1,14 @@
 """Controls for the Browser page. All media and storage work runs in Session."""
 
 from dataset_studio.desktop import win32 as native
+from dataset_studio.desktop.canvas import Canvas
 from dataset_studio.desktop.preview import Viewport
+from dataset_studio.services.annotations import regions
 from dataset_studio.services.browser import FILTERS, HISTORY, PAGE, history
+
+FRAME_CONTROLS = [f"row{i}" for i in range(PAGE)] + [
+    "priorPage", "nextPage", "match", "reasonLabel", "reason", "include", "exclude", "reset"]
+BOX_CONTROLS = ("boxLabel", "crop", "newBox", "nextBox", "deleteBox", "boxHint", "legend")
 
 
 def browser_layout(form, field, button):
@@ -19,16 +25,27 @@ def browser_layout(form, field, button):
     form.add("reasonLabel", native.STATIC, "Reason code for review", 14, 260, 195, 12, 0, "Browser")
     field("reason", 274, width=195)
 
-    form.add("preview", native.STATIC, "", 217, 61, 303, 142, 0x0D, "Browser")  # SS_OWNERDRAW
+    form.add("boxLabel", native.STATIC, "", 14, 84, 195, 26, 0x80, "Browser")
+    form.add("crop", native.STATIC, "", 14, 111, 195, 113, 0x0D, "Browser")
+    button("newBox", "New (N)", 14, 228, 61)
+    button("nextBox", "Next (C)", 78, 228, 61)
+    button("deleteBox", "Delete", 142, 228, 67)
+    form.add("boxHint", native.STATIC, "Drag to draw or move. Drag a gold corner to resize.\r\n"
+             "Release to save. Esc cancels. Use New to draw over another box.",
+             14, 254, 195, 42, 0, "Browser")
+
+    form.add("preview", native.STATIC, "", 217, 61, 303, 142, 0x10D, "Browser")  # OWNERDRAW | NOTIFY
     for key, text, x, width in [
             ("smaller", "-", 217, 24), ("larger", "+", 243, 24), ("fit", "Fit", 269, 31),
-            ("actual", "1:1", 302, 31), ("older", "History", 468, 52)]:
+            ("actual", "1:1", 302, 31), ("boxes", "Boxes", 414, 51), ("older", "History", 468, 52)]:
         button(key, text, x, 205, width)
-    form.add("zoom", native.STATIC, "", 337, 209, 130, 13, 0, "Browser")
+    form.add("zoom", native.STATIC, "", 337, 209, 76, 13, 0, "Browser")
     field("details", 226, height=44, style=native.READONLY | 0x3000C4, x=217, width=303)
     button("include", "&Include", 217, 274, 97)
     button("exclude", "E&xclude", 319, 274, 97)
     button("reset", "Clear override", 421, 274, 99)
+    form.add("legend", native.STATIC, "Gold = selection     |     Cyan = other boxes     |     B = return to frames",
+             217, 278, 303, 16, 0, "Browser")
 
 
 def describe(frame, entries, start, more):
@@ -57,12 +74,18 @@ def describe(frame, entries, start, more):
 
 class BrowserControls:
     history_start = 0
+    editing = False
 
     def shortcut(self, message):
         if self.session.page != "Browser" or message.hWnd in (
                 self.handles["details"], self.handles["reason"]):
             return None
         key = message.wParam
+        shortcuts = {ord("N"): "newBox", ord("C"): "nextBox", 0x2E: "deleteBox", 0x1B: "cancelBox"}
+        if self.canvas and key in shortcuts:
+            return shortcuts[key]
+        if key == ord("B"):
+            return "boxes"
         if native.key_state(0x10) < 0 and 0x25 <= key <= 0x28:
             return ("panLeft", "panUp", "panRight", "panDown")[key - 0x25]
         return {0x25: "back", 0x26: "back", 0x27: "ahead", 0x28: "ahead",
@@ -80,14 +103,80 @@ class BrowserControls:
                 self.bitmap.width, self.bitmap.height):
             self.viewport = Viewport(self.bitmap.width, self.bitmap.height,
                                      *native.dimensions(self.handles["preview"]))
+        self.editing = self.editing and self.viewport is not None
+        self.load_boxes()
         self.redraw()
+
+    def show_panel(self):
+        for group, visible in ((FRAME_CONTROLS, not self.editing), (BOX_CONTROLS, self.editing)):
+            for key in group:
+                native.show(self.handles[key], 5 if visible else 0)
+        self.write("boxes", "Frames" if self.editing else "Boxes")
+
+    def load_boxes(self):
+        self.canvas = None
+        if self.editing:
+            frame, sample = self.session.cursor
+            self.canvas = Canvas(self.viewport, regions(self.session.project.data, frame), sample)
+        self.show_panel()
+        self.update_crop()
+
+    def update_crop(self):
+        self.crop = self.crop_view = None
+        canvas = self.canvas
+        if not canvas:
+            return
+        count = len(canvas.boxes)
+        hint = "Drag to draw" if canvas.drawing else "Select or draw"
+        label = f"{count} {'box' if count == 1 else 'boxes'}     |     {hint}"
+        if canvas.box:
+            self.crop = self.bitmap.crop(canvas.box)
+            w, h = self.crop.width, self.crop.height
+            self.crop_view = Viewport(w, h, *native.dimensions(self.handles["crop"]))
+            index = list(canvas.boxes).index(canvas.selected) + 1
+            label = f"Crop {index} / {count}     |     {w} x {h} px\r\n{canvas.box}"
+        self.write("boxLabel", label)
+        self.enable_box_buttons()
+        native.invalidate(self.handles["crop"], None, False)
+
+    def enable_box_buttons(self):
+        native.enable(self.handles["nextBox"], bool(self.canvas.boxes))
+        native.enable(self.handles["deleteBox"], bool(self.canvas.box))
+
+    def cancel_drag(self):
+        if self.canvas and self.canvas.anchor:
+            if native.captured() == self.handles["preview"]:
+                native.release()
+            self.canvas.cancel()
+            self.update_crop()
+            self.redraw()
+
+    def pointer(self, event, x, y):
+        canvas = self.canvas
+        handle = self.handles["preview"]
+        if event == native.WM_DOWN:
+            self.focus("boxes")
+            if canvas.begin(x, y):
+                native.capture(handle)
+                self.update_crop()
+        elif native.captured() != handle:
+            self.cancel_drag()
+        elif event == native.WM_MOVE_MOUSE:
+            canvas.drag(x, y)
+        else:
+            native.release()
+            change = canvas.finish(x, y)
+            if change:
+                self.session.edit_region(*change)
+            else:
+                self.update_crop()
+        native.invalidate(handle, None, False)
 
     def redraw(self):
         native.invalidate(self.handles["preview"], None, False)
         label = "No preview"
         if self.viewport:
-            v = self.viewport
-            label = f"{v.width} x {v.height}   |   {v.scale:.0%}"
+            label = f"{self.viewport.scale:.0%}"
         self.write("zoom", label)
 
     def refresh_browser(self):
@@ -130,6 +219,7 @@ class BrowserControls:
         if frame:
             entries, more = history(data, frame["frame_id"], self.history_start)
             details = (details + "\r\n" if details else "") + describe(frame, entries, self.history_start, more)
+            details += f"\r\nImage   {frame['width']} x {frame['height']} px"
         self.write("details", details)
         if not page or session.pending:
             return
@@ -140,8 +230,10 @@ class BrowserControls:
             native.enable(self.handles[key], bool(enabled))
         for key in ("reason", "include", "exclude", "reset"):
             native.enable(self.handles[key], bool(frame))
-        for key in ("smaller", "larger", "fit", "actual"):
+        for key in ("smaller", "larger", "fit", "actual", "boxes"):
             native.enable(self.handles[key], self.bitmap is not None)
+        if self.canvas:
+            self.enable_box_buttons()
 
     def browser_command(self, command):
         session = self.session
@@ -149,7 +241,25 @@ class BrowserControls:
             return
         page = session.view.page
         frame = page.current
-        if command in ("priorSource", "nextSource"):
+        if isinstance(command, tuple):
+            self.pointer(*command)
+        elif command == "boxes" and self.viewport:
+            self.editing = not self.editing
+            self.load_boxes()
+            self.refresh_browser()
+            self.focus("boxes")
+            self.redraw()
+        elif self.canvas and command in ("newBox", "nextBox", "deleteBox", "cancelBox"):
+            if command == "deleteBox" and self.canvas.selected:
+                session.edit_region(self.canvas.selected, None)
+            elif command == "nextBox":
+                self.canvas.cycle()
+            else:
+                self.canvas.selected = None
+                self.canvas.drawing = command == "newBox"
+            self.update_crop()
+            self.redraw()
+        elif command in ("priorSource", "nextSource"):
             session.browse(source=page.source + (1 if command == "nextSource" else -1))
         elif command == "filter":
             mode = FILTERS[(FILTERS.index(page.mode) + 1) % len(FILTERS)]

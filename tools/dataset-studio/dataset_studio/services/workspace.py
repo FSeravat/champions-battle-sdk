@@ -6,7 +6,7 @@ from typing import Protocol
 from uuid import uuid4
 
 from dataset_studio.domain.project import (
-    FORMAT, SCHEMA, WorkspaceError, check_edits, require, validate,
+    FORMAT, SCHEMA, WorkspaceError, check_edits, require, seed_taxonomy, validate,
 )
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -56,6 +56,8 @@ def decode(data, version=FORMAT):
     require(project.get("format") == version, "Unsupported storage format. Check compatibility.")
     validate(project, version)
     encode(project)  # Reject non-finite numbers and unpaired Unicode surrogates.
+    if version == FORMAT and "taxonomy" not in project:
+        project["taxonomy"] = seed_taxonomy(project["snapshot"]["annotations"])
     return project
 
 
@@ -63,8 +65,9 @@ def new_id():
     return "project-" + uuid4().hex
 
 
-def initial_state():
-    return {"progress": {"frame_id": None, "sample_id": None}, "jobs": {}}
+def initial_state(snapshot):
+    return {"progress": {"frame_id": None, "sample_id": None}, "jobs": {},
+            "taxonomy": seed_taxonomy(snapshot["annotations"])}
 
 
 class Workspace:
@@ -82,7 +85,7 @@ class Workspace:
         snapshot = dict(schema_version=SCHEMA, project_id=new_id(), revision=1,
                         sources=[], frames=[], annotations=[])
         return self._create(dict(format=FORMAT, name=name, snapshot=snapshot,
-                                 paths={}, **initial_state()))
+                                 paths={}, **initial_state(snapshot)))
 
     def open(self):
         with self.store.locked():
@@ -96,6 +99,7 @@ class Workspace:
     def save(self, project):
         """The supplied project ID and revision are preconditions. Return the next revision."""
         validate(project)
+        require("taxonomy" in project, "Missing taxonomy. Reopen before saving.")
         with self.store.locked():
             previous = decode(self.store.read(MAX_BYTES))
             snapshot = project["snapshot"]
@@ -119,7 +123,7 @@ class Workspace:
         with self.store.locked():
             original = self.store.read(MAX_BYTES)
             old = decode(original, version=1)
-            upgraded = dict(old, format=FORMAT, **initial_state())
+            upgraded = dict(old, format=FORMAT, **initial_state(old["snapshot"]))
             data = encode(upgraded)
             require(decode(data) == upgraded, "Migration verification failed. Keep the original.")
             self.store.backup(original)

@@ -98,6 +98,22 @@ class StudioSmoke(unittest.TestCase):
         self.assertIn("exists", self.command(self.base, "setup", self.env, expected=2))
         self.assertEqual(list(self.env.iterdir()), [sentinel])
 
+    def test_taxonomy_commands_offline(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "taxonomy"
+        root.mkdir()
+        created = json.loads(self.command(self.python, "project", "create", root, "Test"))
+        self.assertNotIn("taxonomy", created)
+        command = [self.python, "project", "taxonomy", root]
+        project_id = created["project_id"]
+        for revision, (operation, labels) in enumerate(
+                (("add", ["Turn"]), ("rename", ["Round"]), ("retire", [])), 1):
+            report = json.loads(self.command(*command, operation, project_id, str(revision),
+                                             "categories", "turn", *labels))
+            self.assertEqual(report["revision"], revision + 1)
+        self.assertEqual(report["taxonomy"]["categories"]["turn"], {"label": "Round", "retired": True})
+        self.assertEqual(json.loads(self.command(*command)), report)
+
     def test_video_commands_offline(self):
         self.command(self.base, "setup", self.env)
         project = self.checkout.parent / "project"

@@ -11,6 +11,7 @@ from dataset_studio.domain.video import MATRIX
 SCHEMA = "0.1.0"
 FORMAT = 2
 FRAME_CHOICES = ("include", "exclude", "reset")
+TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layouts": "layout_id"}
 
 
 class WorkspaceError(Exception):
@@ -28,6 +29,54 @@ def fields(record, names):
 
 def identifier(value):
     require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", value))
+
+
+def language(value):
+    require(isinstance(value, str) and re.fullmatch(
+        r"unknown|[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?", value),
+        "Invalid language tag. Check spelling and case.")
+
+
+def supported_ocr(item):
+    return item["type"] == "ocr" and item["type_version"] == SCHEMA
+
+
+def seed_taxonomy(annotations):
+    """Seed a new project or retain every existing OCR value on first use."""
+    seeds = {
+        "categories": {
+            "name": "Character or creature name", "action": "Action or move",
+            "message": "Battle message", "number": "Numeric value",
+            "status": "Status indicator", "interface": "Interface label", "other": "Other text",
+        },
+        "languages": {"mul": "Multiple languages"},
+        "layouts": {"wide": "Wide"},
+    }
+    for entries in seeds.values():
+        entries["unknown"] = "Unknown"
+    for item in annotations:
+        if supported_ocr(item):
+            for group, field in TAXONOMY_FIELDS.items():
+                seeds[group].setdefault(item[field], item[field])
+    return {group: {key: dict(label=label, retired=False) for key, label in entries.items()}
+            for group, entries in seeds.items()}
+
+
+def validate_taxonomy(taxonomy):
+    fields(taxonomy, "categories languages layouts")
+    for group, entries in taxonomy.items():
+        require(isinstance(entries, dict) and "unknown" in entries)
+        for key, entry in entries.items():
+            if group == "languages":
+                language(key)
+            else:
+                identifier(key)
+            fields(entry, "label retired")
+            require(isinstance(entry["label"], str) and entry["label"].strip(),
+                    "Supply a non-empty display label.")
+            require(type(entry["retired"]) is bool)
+        require(entries["unknown"] == {"label": "Unknown", "retired": False},
+                "Keep the reserved unknown value.")
 
 
 def integer(value, minimum=0):
@@ -83,7 +132,7 @@ def video_record(video):
         integer(part, 1)
 
 
-def annotation_record(item, frames):
+def annotation_record(item, frames, taxonomy):
     fields(item, "schema_version sample_id revision frame_id box category_id language "
                  "layout_id review reason type type_version payload")
     require(item["schema_version"] == SCHEMA, "Unsupported annotation version. Check compatibility.")
@@ -91,8 +140,7 @@ def annotation_record(item, frames):
     for key in ("category_id", "layout_id", "type"):
         identifier(item[key])
     require(re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", item["type_version"]))
-    require(re.fullmatch(r"unknown|[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?",
-                         item["language"]))
+    language(item["language"])
     frame = frames[item["frame_id"]]
     require(isinstance(item["box"], list))
     left, top, right, bottom = item["box"]
@@ -109,7 +157,10 @@ def annotation_record(item, frames):
         require(review != "excluded")
     payload = item["payload"]
     require(isinstance(payload, dict))
-    if item["type"] == "ocr" and item["type_version"] == SCHEMA:
+    if supported_ocr(item):
+        if taxonomy is not None:
+            for group, field in TAXONOMY_FIELDS.items():
+                require(item[field] in taxonomy[group], f"Configure {group} before assigning a value.")
         fields(payload, "text")
         require(isinstance(payload["text"], str) or
                 (payload["text"] is None and reason is not None))
@@ -159,6 +210,8 @@ def validate(project, version=FORMAT):
                 common += " videos"
             if "frame_decisions" in project:
                 common += " frame_decisions"
+            if "taxonomy" in project:
+                common += " taxonomy"
         fields(project, common)
         require(type(project["format"]) is int and project["format"] == version)
         require(isinstance(project["name"], str) and project["name"].strip())
@@ -192,8 +245,10 @@ def validate(project, version=FORMAT):
             position = (frame["source_id"], frame["stream"], frame["index"])
             require(position not in positions, "Duplicate frame. Check source, stream and index.")
             positions[position] = frame
+        if "taxonomy" in project:
+            validate_taxonomy(project["taxonomy"])
         for item in annotations.values():
-            annotation_record(item, frames)
+            annotation_record(item, frames, project.get("taxonomy"))
         if version == 1:
             return
         decisions = project.get("frame_decisions", [])
@@ -220,11 +275,29 @@ def validate(project, version=FORMAT):
         raise WorkspaceError("Invalid project data. Check fields and references or restore a backup.") from None
 
 
+def check_taxonomy_edits(before, after):
+    taxonomy = after["taxonomy"]
+    for group, entries in before["taxonomy"].items():
+        require(entries.keys() <= taxonomy[group].keys(), "Retire taxonomy IDs instead of deleting them.")
+        for key, entry in entries.items():
+            require(not entry["retired"] or taxonomy[group][key] == entry,
+                    "Retired taxonomy entries are read-only.")
+    original = index(before["snapshot"]["annotations"], "sample_id")
+    for item in after["snapshot"]["annotations"]:
+        if supported_ocr(item):
+            previous = original.get(item["sample_id"], {})
+            for group, field in TAXONOMY_FIELDS.items():
+                if previous.get(field) != item[field]:
+                    require(not taxonomy[group][item[field]]["retired"],
+                            "Choose an active taxonomy entry.")
+
+
 def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
     decisions = before.get("frame_decisions", [])
     require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
             "Preserve frame decisions. Append a new choice to undo a selection.")
+    check_taxonomy_edits(before, after)
     for key, job in before["jobs"].items():
         old = job["checkpoint"]
         if "frame_indices" in old:
@@ -246,7 +319,7 @@ def check_edits(before, after):
                 for field in ("source_id", "sequence_id", "stream", "index", "time_ms", "width", "height"):
                     require(new[field] == old[field], "Frame changed. Assign a new frame ID.")
                 continue
-            if collection == "annotations" and (old["type"], old["type_version"]) != ("ocr", SCHEMA):
+            if collection == "annotations" and not supported_ocr(old):
                 # Python equality alone treats true and 1 as interchangeable.
                 require(json.dumps(new, sort_keys=True) == json.dumps(old, sort_keys=True),
                         "Unsupported annotation is read-only.")
@@ -259,5 +332,5 @@ def check_edits(before, after):
             else:
                 require(all(old[k] == new[k] for k in ("frame_id", "type", "type_version")),
                         "Annotation identity changed. Assign a new sample ID.")
-                if new["box"] != old["box"] or new["payload"] != old["payload"]:
+                if any(new[k] != old[k] for k in ("box", "payload", *TAXONOMY_FIELDS.values())):
                     require(new["review"] == "pending", "Reset edited annotation to pending.")

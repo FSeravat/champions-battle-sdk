@@ -176,6 +176,33 @@ class StudioSmoke(unittest.TestCase):
         self.assertEqual(retry["results"][0]["source_id"], source["source_id"])
         self.assertEqual(retry["revision"], reopened["revision"])
 
+    def test_frame_review_and_selection_offline(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "review"
+        images = root / "studio-frames"
+        images.mkdir(parents=True)
+        legacy = json.loads((studio.ROOT / "tests/storage-v1.json").read_bytes())
+        legacy["snapshot"]["sources"][0]["authorization"].update(
+            status="granted", scope=["retain"], expires="never")
+        (root / "project.studio.json").write_text(json.dumps(legacy), encoding="utf-8")
+        (images / "image-frame-a.ppm").write_bytes(b"P6\n4 2\n255\n" + bytes(24))
+
+        def project(action, *args):
+            return json.loads(self.command(self.python, "project", action, root, *args))
+
+        project("migrate")
+        page = project("review-frames", "source-a", "--limit", "1", "--max-distance", "0",
+                       "--min-sharpness", "5")
+        self.assertEqual(page["settings"]["max_distance"], 0)
+        self.assertEqual(page["settings"]["min_sharpness"], 5)
+        self.assertEqual(page["frames"][0]["signals"], ["empty"])
+        saved = project("select-frame", page["project_id"], str(page["revision"]),
+                        "frame-a", "exclude", "confirmed-blank")
+        detail = project("inspect-frame", "frame-a")
+        self.assertFalse(detail["frame"]["included"])
+        self.assertEqual(detail["decisions"], [saved["decision"]])
+        self.assertEqual(project("frames")["frames"][0]["override"], "exclude")
+
     def test_require_provisioned_environment_and_current_lock(self):
         self.assertIn("Run setup", self.command(self.base, "launch", expected=2))
         self.command(self.base, "setup", self.env)

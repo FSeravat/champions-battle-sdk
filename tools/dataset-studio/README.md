@@ -15,6 +15,8 @@ Use [project extract](../../docs/dataset-studio-extraction.md) for local
 MP4 H.264 and HEVC with the approved external executable. Use the
 [frame catalog](../../docs/dataset-studio-catalog.md) to page through
 frames, inspect their extraction settings and find missing images.
+Use [frame review](../../docs/dataset-studio-selection.md) to compare
+duplicates, inspect quality signals and record reversible exclusions.
 There is no installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.

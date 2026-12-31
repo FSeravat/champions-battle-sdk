@@ -10,6 +10,7 @@ from dataset_studio.domain.video import MATRIX
 
 SCHEMA = "0.1.0"
 FORMAT = 2
+FRAME_CHOICES = ("include", "exclude", "reset")
 SCOPES = {"capture", "retain", "annotate", "export", "evaluate", "redistribute"}
 TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layouts": "layout_id"}
 
@@ -208,6 +209,8 @@ def validate(project, version=FORMAT):
             common += " progress jobs"
             if "videos" in project:
                 common += " videos"
+            if "frame_decisions" in project:
+                common += " frame_decisions"
             if "taxonomy" in project:
                 common += " taxonomy"
             if "permissions" in project:
@@ -255,6 +258,12 @@ def validate(project, version=FORMAT):
             annotation_record(item, frames, project.get("taxonomy"))
         if version == 1:
             return
+        decisions = project.get("frame_decisions", [])
+        require(isinstance(decisions, list))
+        for decision in decisions:
+            fields(decision, "frame_id choice reason")
+            require(decision["frame_id"] in frames and decision["choice"] in FRAME_CHOICES)
+            identifier(decision["reason"])
         progress = project["progress"]
         fields(progress, "frame_id sample_id")
         frame, sample = progress["frame_id"], progress["sample_id"]
@@ -294,6 +303,9 @@ def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
     from dataset_studio.domain.provenance import check_permissions
 
+    decisions = before.get("frame_decisions", [])
+    require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
+            "Preserve frame decisions. Append a new choice to undo a selection.")
     check_permissions(before, after)
     check_taxonomy_edits(before, after)
     for key, job in before["jobs"].items():

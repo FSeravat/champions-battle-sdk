@@ -67,6 +67,13 @@ class StudioSmoke(unittest.TestCase):
 
         self.assertIn("migrate", self.command(self.python, "project", "open", root, expected=1))
         self.assertEqual(project("migrate", root)["revision"], 7)
+        page = project("frames", root, "--source-id", "source-a", "--start-ms", "0",
+                       "--end-ms", "0", "--state", "missing", "--limit", "1")
+        self.assertEqual(page["total"], 1)
+        detail = project("inspect-frame", root, "frame-a")
+        self.assertEqual(detail["frame"], page["frames"][0])
+        self.assertNotIn("clips", str(detail))
+        self.command(self.python, "project", "frames", root, "--limit", "0", expected=1)
         report = project("save-progress", root, "legacy-example", "7", "frame-a", "label-a")
         self.assertEqual(report["revision"], 8)
         self.assertEqual(report["progress"]["sample_id"], "label-a")

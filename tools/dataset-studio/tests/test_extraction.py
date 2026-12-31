@@ -42,7 +42,7 @@ def recording(durations=(40, 80, 40, 40), scale=1000, offset=20):
             + box(b"moov", box(b"trak", box(b"mdia", media))))
 
 
-class ExtractionTests(unittest.TestCase):
+class ExtractionFixture(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -75,6 +75,8 @@ class ExtractionTests(unittest.TestCase):
     def image(self, frame):
         return self.cache.root / ("image-" + frame["frame_id"] + ".ppm")
 
+
+class ExtractionTests(ExtractionFixture):
     def test_nearest_ties_vfr_pixels_and_overlapping_jobs(self):
         frames = self.extract(timestamps_ms=[199, 20, 80, 79, 80])
         self.assertEqual([(f["index"], f["time_ms"]) for f in frames], [(0, 0), (1, 40), (3, 160)])

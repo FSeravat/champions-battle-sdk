@@ -9,6 +9,7 @@ from dataset_studio.adapters.ffmpeg import FFmpeg
 from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, require
+from dataset_studio.services.catalog import FrameCatalog
 from dataset_studio.services.extraction import Extraction
 from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.videos import Videos
@@ -47,6 +48,16 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
+        if args.action in ("frames", "inspect-frame"):
+            catalog = FrameCatalog(workspace, FrameCache(args.directory))
+            if args.action == "frames":
+                report = catalog.page(source_id=args.source_id, start_ms=args.start_ms,
+                                      end_ms=args.end_ms, state=args.state,
+                                      offset=args.offset, limit=args.limit)
+            else:
+                report = catalog.inspect(args.frame_id)
+            print(json.dumps(report))
+            return 0
         if args.action == "create":
             project = workspace.create(args.name)
         elif args.action == "duplicate":

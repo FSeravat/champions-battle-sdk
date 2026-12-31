@@ -122,7 +122,8 @@ class Extraction:
         sequence = (next(iter(frames.values()))["sequence_id"] if frames
                     else "sequence-" + uuid4().hex)
         resume = project["jobs"][job_id]["checkpoint"]["next_index"]
-        for picture in select(decoder.pictures(check), decoder.scale, decoder.duration, **plan):
+        selected = select(decoder.pictures(check), decoder.scale, decoder.duration, **plan)
+        for ordinal, picture in enumerate(selected):
             check()
             position = dict(source_id=source_id, stream=video["stream"], index=picture.index,
                             width=video["width"], height=video["height"],
@@ -139,16 +140,22 @@ class Extraction:
                         "Stored timing or geometry differs. Check the source and decoder.")
             with self.cache.publish(frame, decoder.rgb(picture), check):
                 unchanged()
-                if picture.index < resume:
+                job = project["jobs"][job_id]
+                checkpoint = job["checkpoint"]
+                indices = checkpoint.get("frame_indices", [])
+                if ordinal < len(indices):
+                    require(indices[ordinal] == picture.index,
+                            "Frame selection changed. Check the source and decoder.")
                     continue
                 check()
                 snapshot = project["snapshot"]
                 if picture.index not in frames:
                     snapshot = dict(snapshot, frames=[*snapshot["frames"], frame])
                 jobs = dict(project["jobs"])
-                job = jobs[job_id]
-                checkpoint = dict(job["checkpoint"], next_index=picture.index + 1,
-                                  last_ticks=picture.ticks)
+                # Replaying a legacy job can prove links before its existing checkpoint.
+                checkpoint = dict(checkpoint, frame_indices=[*indices, picture.index])
+                if picture.index >= resume:
+                    checkpoint.update(next_index=picture.index + 1, last_ticks=picture.ticks)
                 jobs[job_id] = dict(job, checkpoint=checkpoint)
                 project = self.workspace.save(dict(project, snapshot=snapshot, jobs=jobs))
             yield project

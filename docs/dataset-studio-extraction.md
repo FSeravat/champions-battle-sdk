@@ -130,6 +130,9 @@ files elsewhere before retrying. The worker discards its own leftover
 for interrupted metadata writes. Duplicating a project copies records only.
 Repeat the job in the copy to rebuild its cache.
 
+Use the [frame catalog](dataset-studio-catalog.md) to find the affected
+IDs, inspect the original sampling plan and confirm repair after replay.
+
 ## Reproduce MP4 extraction
 
 Run the [synthetic CLI check](../tools/dataset-studio/tests/check_mp4_extraction.py)

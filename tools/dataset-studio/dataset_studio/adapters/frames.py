@@ -4,14 +4,46 @@ from contextlib import contextmanager
 import os
 import shutil
 
-from dataset_studio.adapters.local import directory, exists, lock
+from dataset_studio.adapters.local import directory, exists, lock, plain_file
 from dataset_studio.domain.project import WorkspaceError, identifier, require
 from dataset_studio.services.workspace import MAX_BYTES
+
+
+def layout(frame):
+    key = frame["frame_id"]
+    identifier(key)
+    width, height = frame["width"], frame["height"]
+    header = f"P6\n{width} {height}\n255\n".encode("ascii")
+    return "image-" + key + ".ppm", header, len(header) + width * height * 3
 
 
 class FrameCache:
     def __init__(self, project_root):
         self.root = directory(project_root) / "studio-frames"
+
+    def assets(self, frames):
+        """Reconcile expected paths without creating a cache or opening pixels."""
+        try:
+            directory(self.root.parent)
+            plain_file(self.root)
+            directory(self.root)
+            problem = None
+        except FileNotFoundError:
+            problem = "missing"
+        except (OSError, WorkspaceError):
+            problem = "unavailable"
+        for frame in frames:
+            name, _, size = layout(frame)
+            path = self.root / name
+            state = problem
+            if state is None:
+                try:
+                    state = "ready" if plain_file(path, size=size) else "unavailable"
+                except FileNotFoundError:
+                    state = "missing"
+                except (OSError, WorkspaceError):
+                    state = "unavailable"
+            yield frame, f"{self.root.name}/{name}", state
 
     @contextmanager
     def session(self, quota):
@@ -38,12 +70,8 @@ class FrameCache:
     @contextmanager
     def publish(self, frame, blocks, check):
         """Only expose a complete frame. Roll back new files on a failed checkpoint."""
-        key = frame["frame_id"]
-        identifier(key)
-        path = self.root / ("image-" + key + ".ppm")
-        width, height = frame["width"], frame["height"]
-        header = f"P6\n{width} {height}\n255\n".encode("ascii")
-        size = len(header) + width * height * 3
+        name, header, size = layout(frame)
+        path = self.root / name
         invalid = "Invalid cached frame. Preserve it elsewhere and retry."
         if exists(path):
             # Also handles a complete file left by a crash before workspace commit.

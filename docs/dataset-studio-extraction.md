@@ -32,6 +32,9 @@ PTS filter. A timeout of 60 seconds per picture or missing output fails
 the job. This favors sparse sampling. Dense extraction and replay can be slow.
 These input restrictions do not provide an OS sandbox. Use trusted media.
 
+See the [Windows performance and recovery measurements](dataset-studio-performance.md)
+for cache sizing, restart costs and a reproducible one-hour MP4 workload.
+
 Support covers the first video track of self-contained MP4 H.264 or HEVC
 in the import matrix, up to 8,847,360 pixels. Reject edit lists, fragmented
 files, ambiguous PTS and unsupported timing tables. The output is 8-bit RGB

@@ -97,15 +97,15 @@ class Workspace:
         """The supplied project ID and revision are preconditions. Return the next revision."""
         validate(project)
         with self.store.locked():
-            previous = decode(self.store.read(MAX_BYTES))["snapshot"]
+            previous = decode(self.store.read(MAX_BYTES))
             snapshot = project["snapshot"]
-            require(all(previous[k] == snapshot[k] for k in ("project_id", "revision")),
+            require(all(previous["snapshot"][k] == snapshot[k] for k in ("project_id", "revision")),
                     "Project conflict. Reopen before saving.")
             updated = dict(project, snapshot=dict(snapshot, revision=snapshot["revision"] + 1))
             data = encode(updated)
             saved = decode(data)
             require(saved == updated, INVALID)
-            check_edits(previous, saved["snapshot"])
+            check_edits(previous, saved)
             self.store.write(data)
         return saved
 

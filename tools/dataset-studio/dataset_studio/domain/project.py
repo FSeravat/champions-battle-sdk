@@ -122,6 +122,32 @@ def relative_path(value):
         require(part not in ("", ".", "..") and not ntpath.isreserved(part), message)
 
 
+def extraction_links(job, sources, positions):
+    from dataset_studio.domain.extraction import sampling
+
+    checkpoint = job["checkpoint"]
+    config = checkpoint["config"]
+    fields(config, "plan decoder video sha256")
+    source_id = job["source_id"]
+    require(config["sha256"] == sources[source_id]["sha256"])
+    require(isinstance(config["decoder"], str) and config["decoder"])
+    video = config["video"]
+    video_record(video)
+    plan = config["plan"]
+    require(isinstance(plan, dict) and
+            plan == sampling(plan.get("interval_ms"), plan.get("timestamps_ms")))
+    integer(checkpoint["next_index"], 1)
+    indices = checkpoint["frame_indices"]
+    require(isinstance(indices, list) and indices)
+    previous = -1
+    for number in indices:
+        integer(number, previous + 1)
+        require(number < checkpoint["next_index"])
+        frame = positions[source_id, video["stream"], number]
+        require(frame["width"] == video["width"] and frame["height"] == video["height"])
+        previous = number
+
+
 def validate(project, version=FORMAT):
     """Storage invariants only. This grants no permission to use or export media."""
     try:
@@ -151,7 +177,7 @@ def validate(project, version=FORMAT):
         require(isinstance(videos, dict) and videos.keys() <= sources.keys())
         for video in videos.values():
             video_record(video)
-        positions = set()
+        positions = {}
         for frame in frames.values():
             fields(frame, "frame_id source_id sequence_id stream index time_ms width height duplicate_group")
             require(frame["source_id"] in sources)
@@ -162,7 +188,7 @@ def validate(project, version=FORMAT):
                 integer(frame[key], int(key in ("width", "height")))
             position = (frame["source_id"], frame["stream"], frame["index"])
             require(position not in positions, "Duplicate frame. Check source, stream and index.")
-            positions.add(position)
+            positions[position] = frame
         for item in annotations.values():
             annotation_record(item, frames)
         if version == 1:
@@ -179,12 +205,25 @@ def validate(project, version=FORMAT):
             require(job["source_id"] in sources and isinstance(job["checkpoint"], dict))
             require(job["status"] in ("queued", "running", "interrupted", "paused",
                                       "completed", "cancelled", "failed"))
+            if "frame_indices" in job["checkpoint"]:
+                extraction_links(job, sources, positions)
     except (KeyError, ValueError, TypeError, OverflowError):
         raise WorkspaceError("Invalid project data. Check fields and references or restore a backup.") from None
 
 
 def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
+    for key, job in before["jobs"].items():
+        old = job["checkpoint"]
+        if "frame_indices" in old:
+            new = after["jobs"].get(key, {})
+            checkpoint = new.get("checkpoint", {})
+            indices = old["frame_indices"]
+            require(new.get("source_id") == job["source_id"] and
+                    checkpoint.get("config") == old["config"] and
+                    checkpoint.get("frame_indices", [])[:len(indices)] == indices,
+                    "Preserve extraction settings and committed frame links.")
+    before, after = before["snapshot"], after["snapshot"]
     for collection, key in (("sources", "source_id"), ("frames", "frame_id"),
                             ("annotations", "sample_id")):
         current = index(after[collection], key)
@@ -192,7 +231,7 @@ def check_edits(before, after):
             new = current.get(old[key])
             require(new is not None, "Missing record. Preserve identities and use exclusions.")
             if collection == "frames":
-                for field in ("source_id", "stream", "index", "time_ms", "width", "height"):
+                for field in ("source_id", "sequence_id", "stream", "index", "time_ms", "width", "height"):
                     require(new[field] == old[field], "Frame changed. Assign a new frame ID.")
                 continue
             if collection == "annotations" and (old["type"], old["type_version"]) != ("ocr", SCHEMA):

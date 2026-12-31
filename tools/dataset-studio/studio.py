@@ -75,7 +75,7 @@ def main():
     project = commands.add_parser("project", help="Manage local editing projects")
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
-                   "probe", "import", "relocate", "extract"):
+                   "probe", "import", "relocate", "extract", "frames", "inspect-frame"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -84,6 +84,15 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action == "frames":
+            command.add_argument("--source-id")
+            command.add_argument("--start-ms", type=int, default=0)
+            command.add_argument("--end-ms", type=int)
+            command.add_argument("--state")
+            command.add_argument("--offset", type=int, default=0)
+            command.add_argument("--limit", type=int, default=50)
+        elif action == "inspect-frame":
+            command.add_argument("frame_id")
         elif action == "extract":
             command.add_argument("source_id")
             command.add_argument("job_id")

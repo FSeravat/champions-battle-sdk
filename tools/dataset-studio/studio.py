@@ -76,7 +76,8 @@ def main():
     actions = project.add_subparsers(dest="action", required=True)
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
                    "probe", "import", "relocate", "extract", "frames", "inspect-frame",
-                   "taxonomy", "review-frames", "select-frame", "review-source", "check-export"):
+                   "taxonomy", "review-frames", "select-frame", "review-source", "check-export",
+                   "split", "check-split"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -85,6 +86,18 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
+        elif action in ("split", "check-split"):
+            command.add_argument("project_id")
+            command.add_argument("revision", type=int)
+            if action == "split":
+                command.add_argument("--seed", type=int, required=True)
+                command.add_argument("--distribution", choices=("local", "redistributable"),
+                                     default="local")
+                for name in ("development", "validation", "holdout", "training"):
+                    command.add_argument("--" + name, type=int, metavar="WEIGHT")
+                for kind in ("exact", "near"):
+                    command.add_argument("--" + kind, nargs=2, action="append", default=[],
+                                         metavar=("FRAME", "FRAME"))
         elif action in ("review-source", "check-export"):
             command.add_argument("project_id")
             command.add_argument("revision", type=int)

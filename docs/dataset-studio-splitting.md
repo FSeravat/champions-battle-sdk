@@ -35,8 +35,9 @@ requires current media and label rights for local export by default.
 Use `--distribution redistributable` to require redistribution too. Check
 `skipped` for counts of unsupported, pending, excluded, excluded-frame and
 permission-blocked rows. Use `check-export` to investigate individual grants.
-Splitting uses metadata only. Verify cached media, crop integrity, rights
-and leakage before publication. A training assignment grants no training rights.
+Splitting uses metadata only. Run [project validate](dataset-studio-validation.md)
+to check cached media, crops, rights and leakage before export.
+A training assignment grants no training rights.
 
 Each source stays intact. The generator connects sources with identical
 source SHA-256, a shared sequence ID or a shared non-null duplicate group.

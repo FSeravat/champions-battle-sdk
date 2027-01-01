@@ -13,6 +13,19 @@ def editable(item, frame_id):
             (item["review"] != "excluded" or item["reason"] in OCR_EXCLUSIONS))
 
 
+def reviewed(item, event):
+    return (item["review"] == "verified" and event is not None
+            and event["review"] == "verified" and event["revision"] == item["revision"])
+
+
+def can_verify(project, item):
+    if item["review"] == "excluded" or item["reason"] is not None or item["payload"]["text"] is None:
+        return False
+    event = next((e for e in reversed(project.get("ocr_reviews", []))
+                  if e["sample_id"] == item["sample_id"]), None)
+    return not reviewed(item, event)
+
+
 def regions(project, frame_id):
     return {a["sample_id"]: tuple(a["box"]) for a in project["snapshot"]["annotations"]
             if editable(a, frame_id)}
@@ -44,6 +57,10 @@ def commit(workspace, project, annotations, index, updated, *, notes=None, actio
     key, frame_id = updated["sample_id"], updated["frame_id"]
     private = project.get("ocr_notes", {}).copy()
     previous = annotations[index] if index < len(annotations) else None
+    # A private notes-only change must not detach a verified row from its review.
+    if (action != "verify" and updated["review"] == "verified"
+            and previous == dict(updated, revision=updated["revision"] - 1)):
+        updated = previous
     # Undo creation by retiring the same ID. The workspace never removes records.
     inverse = previous or dict(updated, review="excluded", reason="deleted")
     entry = dict(annotation=inverse, notes=private.get(key, ""))
@@ -62,7 +79,7 @@ def commit(workspace, project, annotations, index, updated, *, notes=None, actio
         else:
             private.pop(key, None)
     reviews = project.get("ocr_reviews", []).copy()
-    if not previous or any(previous[k] != updated[k] for k in ("review", "reason")):
+    if action == "verify" or not previous or any(previous[k] != updated[k] for k in ("review", "reason")):
         reviews.append({k: updated[k] for k in ("sample_id", "revision", "review", "reason")})
     annotations[index:index + 1] = [updated]
     progress = dict(frame_id=frame_id, sample_id=key if editable(updated, frame_id) else None)
@@ -93,7 +110,7 @@ def verify(workspace, project, frame_id, sample_id):
     _, annotations = editable_annotations(project, frame_id)
     index = selected_index(annotations, frame_id, sample_id)
     old = annotations[index]
-    require(old["review"] == "pending" and old["payload"]["text"] is not None and old["reason"] is None,
+    require(can_verify(project, old),
             "Resolve the pending transcription and save before verifying.")
     updated = dict(old, revision=old["revision"] + 1, review="verified")
     return commit(workspace, project, annotations, index, updated, action="verify")

@@ -23,6 +23,8 @@ Use [project stats](../../docs/dataset-studio-statistics.md) to find
 blocked samples and gaps in reviewed OCR coverage before export.
 Use [project split](../../docs/dataset-studio-splitting.md) to partition
 verified samples by source and recheck saved holdout boundaries.
+Run [project validate](../../docs/dataset-studio-validation.md) to check
+export eligibility, inspect blocking errors and review coverage warnings.
 Open the [desktop browser](../../docs/dataset-studio-browser.md) with
 Alt+B to inspect cached frames, change inclusion and resume a review.
 Press B in the browser to [edit boxes and preview crops](../../docs/dataset-studio-browser.md#edit-text-regions).

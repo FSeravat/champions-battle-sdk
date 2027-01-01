@@ -17,6 +17,7 @@ from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.splitting import check_split, split
 from dataset_studio.services.statistics import statistics
 from dataset_studio.services.taxonomy import configure
+from dataset_studio.services.validation import human_report, validate_dataset
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace, unique_keys
 
@@ -65,12 +66,17 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
-        if args.action in ("stats", "split", "check-split"):
-            if args.action == "stats":
-                report = statistics(workspace, args.project_id, args.revision,
-                                    distribution=args.distribution, min_category=args.min_category,
-                                    min_language=args.min_language, min_layout=args.min_layout,
-                                    min_split=args.min_split)
+        if args.action in ("stats", "validate", "split", "check-split"):
+            if args.action in ("stats", "validate"):
+                options = dict(distribution=args.distribution, min_category=args.min_category,
+                               min_language=args.min_language, min_layout=args.min_layout,
+                               min_split=args.min_split)
+                if args.action == "validate":
+                    report = validate_dataset(workspace, FrameCache(args.directory),
+                                              args.project_id, args.revision, **options)
+                    print(human_report(report) if args.human else json.dumps(report, sort_keys=True))
+                    return 0 if report["approved"] else 1
+                report = statistics(workspace, args.project_id, args.revision, **options)
             elif args.action == "split":
                 weights = {name: getattr(args, name) for name in SPLITS
                            if getattr(args, name) is not None}

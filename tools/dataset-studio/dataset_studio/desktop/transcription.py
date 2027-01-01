@@ -4,6 +4,7 @@ from time import monotonic
 
 from dataset_studio.desktop import win32 as native
 from dataset_studio.domain.project import OCR_EXCLUSIONS, TAXONOMY_FIELDS
+from dataset_studio.services.annotations import can_verify
 
 IDLE_SECONDS = 1.5
 MAX_INTERVAL = 5
@@ -115,7 +116,7 @@ class TranscriptionControls:
             status += " - " + item["reason"]
         self.write("ocrStatus", status)
         native.enable(self.handles["verify"], self.observed_fields == self.saved_fields and
-                      item["review"] == "pending" and item["reason"] is None)
+                      can_verify(self.session.project.data, item))
 
     def check_transcription(self):
         if self.session.pending or self.autosave_failed:

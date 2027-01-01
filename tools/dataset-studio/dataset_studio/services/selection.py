@@ -74,8 +74,12 @@ def measure(rgb, width, height):
 
 
 def distance(first, second):
-    differences = sum(abs(a - b) for a, b in zip(first.means, second.means, strict=True))
-    count = len(first.means)
+    return grid_distance(first.means, second.means)
+
+
+def grid_distance(first, second):
+    differences = sum(abs(a - b) for a, b in zip(first, second, strict=True))
+    count = len(first)
     return (differences + count - 1) // count
 
 

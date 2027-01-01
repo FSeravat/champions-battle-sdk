@@ -1,5 +1,6 @@
 """Private project state around the approved 0.1.0 editing snapshot."""
 
+from contextlib import contextmanager
 from datetime import date
 import json
 import ntpath
@@ -19,6 +20,27 @@ TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layout
 
 class WorkspaceError(Exception):
     """Safe to display. Do not interpolate private values."""
+
+
+class RecordError(WorkspaceError):
+    """Preserve the first schema failure and an already validated record ID."""
+
+    def __init__(self, message, code, kind, key):
+        super().__init__(message)
+        self.code, self.kind, self.key = code, kind, key
+
+
+@contextmanager
+def checking(code, kind, key=None):
+    try:
+        yield
+    except RecordError:
+        raise
+    except WorkspaceError as error:
+        raise RecordError(str(error), code, kind, key) from None
+    except (KeyError, ValueError, TypeError, OverflowError):
+        raise RecordError("Invalid project data. Check fields and references or restore a backup.",
+                          code, kind, key) from None
 
 
 def require(condition, message="Invalid project records. Check the workspace or restore a backup."):
@@ -97,12 +119,17 @@ def index(records, key):
         require(isinstance(record, dict))
         identity = record[key]
         identifier(identity)
-        require(identity not in result, f"Duplicate {key}. Check record identities.")
+        if identity in result:
+            raise RecordError(f"Duplicate {key}. Check record identities.",
+                              "duplicate-id", key.removesuffix("_id"), identity)
         result[identity] = record
     return result
 
 
 def source_record(source):
+    identifier(source["source_id"])
+    with checking("invalid-authorization", "source", source["source_id"]):
+        authorization_record(source["authorization"])
     fields(source, "source_id sha256 origin created revision transformations authorization")
     require(re.fullmatch("[0-9a-f]{64}", source["sha256"]))
     require(source["origin"] in ("synthetic", "recording"))
@@ -111,7 +138,9 @@ def source_record(source):
     require(isinstance(source["transformations"], list))
     for code in source["transformations"]:
         identifier(code)
-    rights = source["authorization"]
+
+
+def authorization_record(rights):
     fields(rights, "decision_id status scope expires")
     identifier(rights["decision_id"])
     require(rights["status"] in ("unknown", "granted", "disputed", "revoked", "denied"))
@@ -162,9 +191,11 @@ def annotation_record(item, frames, taxonomy):
         identifier(item[key])
     require(re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", item["type_version"]))
     language(item["language"])
+    identifier(item["sample_id"])
     frame = frames[item["frame_id"]]
-    require(isinstance(item["box"], list))
-    validate_box(item["box"], frame["width"], frame["height"])
+    with checking("invalid-box", "sample", item["sample_id"]):
+        require(isinstance(item["box"], list))
+        validate_box(item["box"], frame["width"], frame["height"])
     validate_review(item)
     payload = item["payload"]
     require(isinstance(payload, dict))
@@ -172,9 +203,10 @@ def annotation_record(item, frames, taxonomy):
         if taxonomy is not None:
             for group, field in TAXONOMY_FIELDS.items():
                 require(item[field] in taxonomy[group], f"Configure {group} before assigning a value.")
+        with checking("missing-label", "sample", item["sample_id"]):
+            require(isinstance(payload["text"], str) or
+                    (payload["text"] is None and item["reason"] is not None))
         fields(payload, "text")
-        require(isinstance(payload["text"], str) or
-                (payload["text"] is None and item["reason"] is not None))
 
 
 def validate_ocr_history(project, annotations, frames):
@@ -276,7 +308,8 @@ def validate(project, version=FORMAT):
         require(isinstance(project["paths"], dict) and project["paths"].keys() == sources.keys(),
                 "Check the local path for each source ID.")
         for key, source in sources.items():
-            source_record(source)
+            with checking("invalid-provenance", "source", key):
+                source_record(source)
             relative_path(project["paths"][key])
         videos = project.get("videos", {})
         require(isinstance(videos, dict) and videos.keys() <= sources.keys())
@@ -285,27 +318,33 @@ def validate(project, version=FORMAT):
         positions = {}
         for frame in frames.values():
             fields(frame, "frame_id source_id sequence_id stream index time_ms width height duplicate_group")
-            require(frame["source_id"] in sources)
+            with checking("invalid-provenance", "frame", frame["frame_id"]):
+                require(frame["source_id"] in sources)
             identifier(frame["sequence_id"])
             if frame["duplicate_group"] is not None:
                 identifier(frame["duplicate_group"])
             for key in ("stream", "index", "time_ms", "width", "height"):
                 integer(frame[key], int(key in ("width", "height")))
             position = (frame["source_id"], frame["stream"], frame["index"])
-            require(position not in positions, "Duplicate frame. Check source, stream and index.")
+            if position in positions:
+                raise RecordError("Duplicate frame. Check source, stream and index.",
+                                  "duplicate-position", "frame", frame["frame_id"])
             positions[position] = frame
         if "permissions" in project:
             from dataset_studio.domain.provenance import validate_permissions
 
-            validate_permissions(project["permissions"], sources, frames)
+            with checking("invalid-authorization", "permissions"):
+                validate_permissions(project["permissions"], sources, frames)
         if "taxonomy" in project:
             validate_taxonomy(project["taxonomy"])
         for item in annotations.values():
-            annotation_record(item, frames, project.get("taxonomy"))
+            with checking("invalid-metadata", "sample", item["sample_id"]):
+                annotation_record(item, frames, project.get("taxonomy"))
         if "split_plan" in project:
             from dataset_studio.domain.splitting import validate_plan
 
-            validate_plan(project["split_plan"], sources, frames, annotations)
+            with checking("invalid-split", "split"):
+                validate_plan(project["split_plan"], sources, frames, annotations)
         if version == 1:
             return
         validate_ocr_history(project, annotations, frames)

@@ -22,14 +22,20 @@ def _decisions(project):
 def statistics(workspace, project_id, revision, *, distribution="local",
                min_category=1, min_language=1, min_layout=1, min_split=1):
     """Report counts and advisory gaps without saving or opening any media."""
+    project = open_revision(workspace, project_id, revision)
+    day = utc_day()
+    return snapshot_statistics(project, Eligibility(project, distribution, day),
+                               min_category, min_language, min_layout, min_split)
+
+
+def snapshot_statistics(project, eligibility,
+                        min_category, min_language, min_layout, min_split):
+    distribution, day = eligibility.distribution, eligibility.day
     minimums = dict(categories=min_category, languages=min_language,
                     layouts=min_layout, splits=min_split)
     require(all(type(n) is int and n >= 0 for n in minimums.values()),
             "Use nonnegative integer coverage minimums.")
-    project = open_revision(workspace, project_id, revision)
     snapshot = project["snapshot"]
-    day = utc_day()
-    eligibility = Eligibility(project, distribution, day)
 
     targets = {group: [key for key, entry in entries.items()
                        if key != "unknown" and not entry["retired"]]
@@ -68,7 +74,7 @@ def statistics(workspace, project_id, revision, *, distribution="local",
     sources = len(snapshot["sources"])
     frames = len(eligibility.frames)
     return dict(
-        report_version=1, project_id=project_id, snapshot_revision=revision,
+        report_version=1, project_id=snapshot["project_id"], snapshot_revision=snapshot["revision"],
         distribution=distribution, permission_day=day,
         totals=dict(sources=sources, frames=frames, crops=len(snapshot["annotations"])),
         sources=dict(authorized=sources - len(eligibility.denied), unauthorized=len(eligibility.denied)),

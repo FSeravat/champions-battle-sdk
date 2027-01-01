@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.domain.project import WorkspaceError
+from dataset_studio.services.annotations import replay, save_region, verify
 from dataset_studio.services.provenance import record
 from dataset_studio.services.splitting import check_split, split
 from dataset_studio.services.workspace import Workspace
@@ -139,6 +140,19 @@ class Splitting(unittest.TestCase):
         with self.assertRaises(WorkspaceError):
             self.workspace.save(project)
         self.assertEqual(self.check(), later)
+
+    def test_restored_text_and_predictions_do_not_qualify_as_verified(self):
+        self.fixture("abc")
+        data = self.workspace.open()
+        data["snapshot"]["annotations"][1].update(review="pending", revision=4, reason="predicted")
+        data = self.workspace.save(data)
+        with self.assertRaises(WorkspaceError):
+            verify(self.workspace, data, "frame-b", "b")
+        data = save_region(self.workspace, data, "frame-a", "a", (1, 0, 4, 2))
+        replay(self.workspace, data, "frame-a", action="undo")
+        self.assertEqual(self.generate(dict(development=1))["memberships"], {"c": "development"})
+        verify(self.workspace, self.workspace.open(), "frame-a", "a")
+        self.assertEqual(set(self.generate(dict(development=1))["memberships"]), {"a", "c"})
 
     def test_permission_and_review_gaps_and_stale_plan(self):
         self.fixture("abc")

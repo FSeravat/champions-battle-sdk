@@ -58,6 +58,7 @@ covering capture, retention and annotation. Return with **Frames** or **B**.
 | Drag a gold corner | Resize against the opposite corner, down to one pixel per axis. |
 | Esc | Cancel the current gesture and clear the selection. |
 | Delete | Remove the selection from the canvas immediately. Its ID and data remain as an excluded annotation with reason `deleted`. |
+| Ctrl+Z or Undo, Ctrl+Y or Redo | Undo or redo the latest saved edit on this frame, including a transcription. |
 
 Release the mouse to save a changed box and refresh the crop. Edges
 stop at the frame boundary. Each new box gets a separate pending OCR
@@ -91,25 +92,71 @@ Keep an existing retired choice or select an active one. Use `unknown`
 when metadata is unavailable and `mul` for multiple languages. Record
 context or ambiguous characters in **Private notes**, outside the label.
 
-| Review on save | Result |
+| On edit | Result |
 | --- | --- |
 | Pending | A human draft awaiting review. A blank field saves missing text (`null`, reason `untranscribed`) unless you explicitly select the empty-string checkbox. Spaces alone are literal text. |
 | Exclude - ambiguous | More than one reading fits. Describe the alternatives in notes. |
 | Exclude - uncertain | You cannot confirm the transcription. Preserve any draft without guessing. |
 | Exclude - unreadable | The crop cannot be read. Leave text missing if appropriate. |
 
-**Save transcription** saves the sample revision, notes and position together.
-**Discard changes** returns without writing. A failed save keeps the form
-open. Copy your draft before discarding it to reopen a conflicting project.
 Excluded crops remain selectable with their reason visible. Moving a box
 preserves its exclusion. To resume work, explicitly choose **Pending** and
 save. This decision affects the crop independently of frame inclusion.
 
+## Verify and revise
+
+In **Transcribe**, compare the exact text and metadata with the crop.
+Wait for the saved indicator and choose **Verify saved text** to confirm
+that revision and return to **Boxes**. Verification requires a saved
+pending string without an unresolved reason. An explicitly empty string
+can be verified. Missing text, exclusions and unresolved predictions
+cannot. Enter your own transcription to resolve a suggestion.
+
+Changing text, category, language, layout or geometry returns a verified
+sample to pending. Private notes alone preserve approval. Select a crop
+to see its current state and the ten latest recorded review changes
+in the details field, newest first. The private decision log survives
+undo, redo and restart.
+
+In **Boxes**, Undo and Redo work across crops on the current frame.
+Each saved edit including an autosave is one step. Undoing creation
+retires the ID and redoing it reuses that ID. Each replay saves a new
+revision and restores the recorded notes and reason. Restoring old
+content always requires fresh verification. Verification itself is a
+separate decision outside the edit stack. A new edit or verification
+clears redo across the project. The last 32 edit steps are shared across
+all frames and persist when you reopen. While typing, text fields keep
+their native shortcuts. Close the form to undo committed changes.
+
 The [portable annotation](dataset-studio-format.md#tables) stores the
 literal string in `payload.text`. Only verified rows qualify for export.
-This form never verifies text or fills it from machine predictions.
+Saving a draft or restoring history never grants approval.
 Any benchmark normalization applies to a separate copy under the scoring
 configuration. It must never overwrite the human transcription.
+
+## Autosave and recovery
+
+Box edits save on release. Transcription edits queue a save after 1.5
+seconds of inactivity or about 5 seconds of continuous changes. You can
+keep typing during a write. Later edits belong to the next save.
+**Save and close** commits remaining changes immediately. **Discard
+unsaved edits** drops only changes since the last successful save.
+The current review filter refreshes when the form closes.
+
+The status line distinguishes unsaved changes, a write in progress,
+success and failure. After a failure the draft stays open and automatic
+retries pause. Use **Save and close** to retry. For a conflict, copy
+unsaved text and notes before discarding and reopening. A failed undo
+or redo leaves both stacks unchanged.
+
+The sample, notes, review log, edit history and position commit together
+when Studio replaces the project file. On interruption, reopen the
+project, press **Alt+B** and then **B** to inspect the last committed
+crop. An unfinished drag and changes since the last commit can be lost.
+The timer thresholds exclude time waiting for the UI or storage, so
+slow or failed writes can extend that window. A leftover pending file
+blocks further writes. Close Studio and preserve it elsewhere as
+described in [workspace recovery](dataset-studio-workspace.md#recovery).
 
 ## Filter, decide and resume
 

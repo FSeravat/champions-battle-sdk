@@ -1,15 +1,18 @@
 """Controls for the Browser page. All media and storage work runs in Session."""
 
+from itertools import islice
+
 from dataset_studio.desktop import win32 as native
 from dataset_studio.desktop.canvas import Canvas
 from dataset_studio.desktop.preview import Viewport
 from dataset_studio.desktop.transcription import TranscriptionControls
-from dataset_studio.services.annotations import regions
+from dataset_studio.services.annotations import history_index, regions
 from dataset_studio.services.browser import FILTERS, HISTORY, PAGE, history
 
 FRAME_CONTROLS = [f"row{i}" for i in range(PAGE)] + [
     "priorPage", "nextPage", "match", "reasonLabel", "reason", "include", "exclude", "reset"]
-BOX_CONTROLS = ("boxLabel", "crop", "newBox", "nextBox", "deleteBox", "boxHint", "legend", "transcribe")
+BOX_CONTROLS = ("boxLabel", "crop", "newBox", "nextBox", "deleteBox", "boxHint", "legend",
+                "transcribe", "undo", "redo")
 
 
 def browser_layout(form, field, button):
@@ -31,9 +34,10 @@ def browser_layout(form, field, button):
     button("newBox", "New (N)", 14, 228, 61)
     button("nextBox", "Next (C)", 78, 228, 61)
     button("deleteBox", "Delete", 142, 228, 67)
-    form.add("boxHint", native.STATIC, "Drag to draw or move. Drag a gold corner to resize.\r\n"
-             "Release to save. Esc cancels. Use New to draw over another box.",
-             14, 254, 195, 42, 0, "Browser")
+    button("undo", "Undo (Ctrl+Z)", 14, 250, 95)
+    button("redo", "Redo (Ctrl+Y)", 114, 250, 95)
+    form.add("boxHint", native.STATIC, "Drag to draw, move or resize. Release to save. Esc cancels.",
+             14, 273, 195, 25, 0, "Browser")
 
     form.add("preview", native.STATIC, "", 217, 61, 303, 142, 0x10D, "Browser")  # OWNERDRAW | NOTIFY
     for key, text, x, width in [
@@ -82,6 +86,8 @@ class BrowserControls(TranscriptionControls):
                 self.handles["details"], self.handles["reason"]):
             return None
         key = message.wParam
+        if native.key_state(0x11) < 0:
+            return {ord("Z"): "undo", ord("Y"): "redo"}.get(key) if self.canvas else None
         if self.canvas and self.canvas.box and key == ord("T"):
             return "transcribe"
         shortcuts = {ord("N"): "newBox", ord("C"): "nextBox", 0x2E: "deleteBox", 0x1B: "cancelBox"}
@@ -146,10 +152,26 @@ class BrowserControls(TranscriptionControls):
         self.write("legend", status)
         self.write("ocrStatus", status)
         self.write("boxLabel", label)
+        self.show_details()
         self.enable_box_buttons()
         native.invalidate(self.handles["crop"], None, False)
 
+    def show_details(self):
+        details = self.frame_details
+        if self.canvas and self.canvas.selected:
+            reviews = self.session.project.data.get("ocr_reviews", [])
+            events = (event for event in reversed(reviews) if event["sample_id"] == self.canvas.selected)
+            lines = [f"Crop   {self.canvas.selected}   |   Recent review changes"]
+            for event in islice(events, HISTORY):
+                reason = " - " + event["reason"] if event["reason"] else ""
+                lines.append(f"Revision {event['revision']}   {event['review']}{reason}")
+            details = "\r\n".join([*lines, details])
+        self.write("details", details)
+
     def enable_box_buttons(self):
+        for action in ("undo", "redo"):
+            available = history_index(self.session.project.data, self.session.cursor[0], action)
+            native.enable(self.handles[action], available is not None)
         native.enable(self.handles["transcribe"], bool(self.canvas.box))
         native.enable(self.handles["nextBox"], bool(self.canvas.boxes))
         native.enable(self.handles["deleteBox"], bool(self.canvas.box))
@@ -200,7 +222,8 @@ class BrowserControls(TranscriptionControls):
             if owner == "Browser":
                 native.enable(self.handles[key], bool(page and not session.pending))
             elif owner == "Transcription":
-                native.enable(self.handles[key], not session.pending)
+                typing = session.status == "Autosave" and key not in ("saveText", "cancelText", "verify")
+                native.enable(self.handles[key], not session.pending or typing)
         video = "Open a project in Projects to browse its frames."
         if page and sources:
             data = session.project.data
@@ -233,7 +256,8 @@ class BrowserControls(TranscriptionControls):
             entries, more = history(data, frame["frame_id"], self.history_start)
             details = (details + "\r\n" if details else "") + describe(frame, entries, self.history_start, more)
             details += f"\r\nImage   {frame['width']} x {frame['height']} px"
-        self.write("details", details)
+        self.frame_details = details
+        self.show_details()
         if not page or session.pending:
             return
         for key, enabled in (
@@ -256,6 +280,9 @@ class BrowserControls(TranscriptionControls):
         frame = page.current
         if isinstance(command, tuple):
             self.pointer(*command)
+        elif self.canvas and command in ("undo", "redo"):
+            if history_index(session.project.data, session.cursor[0], command) is not None:
+                session.replay(command)
         elif command == "transcribe" and self.canvas and self.canvas.box:
             self.open_transcription()
         elif command == "boxes" and self.viewport:

@@ -1,7 +1,12 @@
 """Exact OCR editing for the selected crop, on the dialog thread."""
 
+from time import monotonic
+
 from dataset_studio.desktop import win32 as native
 from dataset_studio.domain.project import OCR_EXCLUSIONS, TAXONOMY_FIELDS
+
+IDLE_SECONDS = 1.5
+MAX_INTERVAL = 5
 
 
 def transcription_layout(form, field, button):
@@ -16,8 +21,9 @@ def transcription_layout(form, field, button):
 
     label("ocrTitle", "OCR transcription", 14, 43, 195)
     label("ocrStatus", "", 14, 60, 195)
-    label("ocrHint", "Copy visible text exactly. Keep case, spaces and line breaks. "
-          "Exclude unclear crops and explain in notes.", 14, 232, 195, 58)
+    label("ocrHint", "Keep case, spaces and line breaks. Changes autosave. "
+          "Check the saved text against the crop before verifying.", 14, 230, 195, 42)
+    button("verify", "Verify saved text", 14, 275, 195)
     label("exactLabel", "Exact text    |    Leave blank for missing text", 217, 43, 303)
     # ES_WANTRETURN | ES_MULTILINE with horizontal and vertical scrolling.
     field("exact", 57, height=56, style=0x3010C4, x=217, width=303)
@@ -25,11 +31,11 @@ def transcription_layout(form, field, button):
     choices("category_id", "Category", 217, 135, 148)
     choices("language", "Language", 372, 135, 148)
     choices("layout_id", "Layout", 217, 169, 148)
-    choices("exclusion", "Review on save", 372, 169, 148)
+    choices("exclusion", "On edit", 372, 169, 148)
     label("notesLabel", "Private notes", 217, 205, 303)
     field("notes", 219, height=49, style=0x3010C4, x=217, width=303)
-    button("saveText", "Save transcription", 217, 275, 146)
-    button("cancelText", "Discard changes", 374, 275, 146)
+    button("saveText", "Save and close", 217, 275, 146)
+    button("cancelText", "Discard unsaved edits", 374, 275, 146)
 
 
 class TranscriptionControls:
@@ -68,6 +74,12 @@ class TranscriptionControls:
             self.write("status", "Could not load review choices.")
             return
         self.show_transcription(True)
+        self.saved_fields = self.transcription_fields()
+        self.observed_fields = self.saved_fields
+        self.dirty_since = None
+        self.autosave_failed = False
+        self.update_review()
+        self.write("status", "Saved   |   Changes autosave after a short pause.")
         self.focus("exact")
 
     def show_transcription(self, active):
@@ -84,25 +96,102 @@ class TranscriptionControls:
             self.write("exact", "")
             self.write("notes", "")
 
+    def transcription_fields(self):
+        values = {}
+        for key, choices in self.options.items():
+            index = native.send(self.handles[key], native.CB_GETCURSEL, 0, 0)
+            if index < 0:
+                return None
+            values[key] = choices[index]
+        text = self.read("exact")
+        if text == "" and not native.send(self.handles["emptyText"], 0xF0, 0, 0):  # BM_GETCHECK
+            text = None
+        return dict(values, text=text, notes=self.read("notes"))
+
+    def update_review(self):
+        item = self.selected_annotation()
+        status = item["review"].capitalize()
+        if item["reason"]:
+            status += " - " + item["reason"]
+        self.write("ocrStatus", status)
+        native.enable(self.handles["verify"], self.observed_fields == self.saved_fields and
+                      item["review"] == "pending" and item["reason"] is None)
+
+    def check_transcription(self):
+        if self.session.pending or self.autosave_failed:
+            return
+        now = monotonic()
+        if self.form_changed:
+            self.form_changed = False
+            values = self.transcription_fields()
+            if values != self.observed_fields:
+                self.observed_fields = values
+                self.update_review()
+                if values == self.saved_fields:
+                    self.dirty_since = None
+                    self.write("status", "Saved   |   No unsaved changes.")
+                else:
+                    if self.dirty_since is None:
+                        self.dirty_since = now
+                    self.last_change = now
+                    self.write("status", "Unsaved changes   |   Autosave pending.")
+        if self.dirty_since is not None and (now - self.last_change >= IDLE_SECONDS or
+                                             now - self.dirty_since >= MAX_INTERVAL):
+            if self.observed_fields is None:
+                self.write("status", "Unsaved changes   |   Choose all metadata and a review state.")
+                return
+            self.session.transcribe(self.canvas.selected, automatic=True, **self.observed_fields)
+            self.refresh()
+
+    def transcription_result(self):
+        if self.session.failed:
+            self.autosave_failed = True
+            self.write("status", "Unsaved changes   |   " + self.session.status + " Use Save and close to retry.")
+            return
+        self.saved_fields = self.observed_fields
+        self.dirty_since = None
+        self.update_review()
+        # Keystrokes during the write belong to the next transaction.
+        self.form_changed = True
+        self.check_transcription()
+
+    def finish_transcription(self):
+        session = self.session
+        self.show_transcription(False)
+        session.view = session.view.refresh_regions(session.project)
+        if session.view:
+            self.update_crop()
+            self.redraw()
+            self.focus("transcribe")
+            session.status = "Showing saved transcription."
+            session.failed = False
+        else:
+            session.browse()
+        self.refresh()
+
     def transcription_command(self, command):
         if self.session.pending:
             return
         if command == "cancelText":
-            self.show_transcription(False)
-            self.focus("transcribe")
-            self.refresh()
-        elif command == "saveText":
-            values = {}
-            for key, choices in self.options.items():
-                index = native.send(self.handles[key], native.CB_GETCURSEL, 0, 0)
-                if index < 0:
-                    self.write("status", "Choose all metadata and a review state.")
+            self.finish_transcription()
+        elif command in ("saveText", "verify"):
+            values = self.transcription_fields()
+            if values is None:
+                self.write("status", "Choose all metadata and a review state.")
+                return
+            if command == "verify":
+                if values != self.saved_fields:
+                    self.write("status", "Unsaved changes. Wait for autosave before verifying.")
+                    self.focus("exact")
                     return
-                values[key] = choices[index]
-            text = self.read("exact")
-            if text == "" and not native.send(self.handles["emptyText"], 0xF0, 0, 0):  # BM_GETCHECK
-                text = None
-            self.session.transcribe(self.canvas.selected, text=text, notes=self.read("notes"), **values)
+                self.session.verify(self.canvas.selected)
+            elif values == self.saved_fields:
+                self.finish_transcription()
+                return
+            else:
+                self.session.transcribe(self.canvas.selected, **values)
             self.refresh()
+        elif command == "emptyText":
+            self.form_changed = True
         elif command == "Close":
-            self.write("status", "Save or discard the transcription before closing.")
+            self.write("status", "Save or discard unsaved edits before closing.")

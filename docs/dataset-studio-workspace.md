@@ -42,6 +42,8 @@ your edits before retrying. Keep a single active editing session per project.
 | `permissions` | Optional private [review history](dataset-studio-provenance.md) keyed by source ID. Older Studio builds reject projects with this field. |
 | `taxonomy` | Private [OCR choices](#ocr-taxonomy) for this revision, including retired IDs. Older Studio builds reject projects with this field. |
 | `ocr_notes` | Optional private notes by OCR sample ID. Older Studio builds reject projects with this field. Keep a backup before editing. |
+| `ocr_history` | Optional private undo and redo stacks with up to 32 prior crop states and notes in total. |
+| `ocr_reviews` | Optional append-only list of changes to OCR review state or reason, with sample ID and annotation revision. |
 | `progress` | Last `frame_id` and optional `sample_id` on that frame. Both null starts without a selection. Review progress is recorded per annotation in the snapshot. |
 | `jobs` | Map from job ID to `source_id`, `status` and an object `checkpoint` owned by that worker. Extraction checkpoints include [frame catalog links](dataset-studio-catalog.md#identity-and-extraction-history). |
 
@@ -56,6 +58,10 @@ Omit the last argument for a frame without a selected region.
 Keep assigned identities and use exclusions. Increment source and annotation
 revisions on edits. Changing a box or OCR text requires pending review
 or an [explicit OCR exclusion](dataset-studio-browser.md#transcribe-a-crop).
+Older builds reject the new OCR history fields. Back up projects before
+editing. Duplicating a project copies this private history, including
+previous transcriptions and notes. History counts toward the 16 MiB limit.
+See [autosave and recovery](dataset-studio-browser.md#autosave-and-recovery).
 Unknown annotation types and versions remain read-only. Storage checks
 record structure and references. Validation for publication is separate.
 

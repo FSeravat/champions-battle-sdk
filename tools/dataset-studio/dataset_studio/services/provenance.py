@@ -7,18 +7,18 @@ from dataset_studio.domain.project import SCOPES, identifier, index, require
 from dataset_studio.domain.provenance import LABEL_SCOPES, active, utc_day
 
 
-def _open(workspace, project_id, revision):
+def open_revision(workspace, project_id, revision):
     project = workspace.open()
     snapshot = project["snapshot"]
     require(type(revision) is int and (snapshot["project_id"], snapshot["revision"]) ==
-            (project_id, revision), "Project conflict. Reopen before checking permissions.")
+            (project_id, revision), "Project conflict. Reopen before continuing.")
     return project
 
 
 def record(workspace, project_id, revision, source_id, *, status, reviewer, evidence,
            scope=(), labels=(), expires="unknown", sequence_id=None, transformations=None):
     """Replace the entire decision. No scope carries over from an earlier review."""
-    project = _open(workspace, project_id, revision)
+    project = open_revision(workspace, project_id, revision)
     sources = index(project["snapshot"]["sources"], "source_id")
     identifier(source_id)
     require(source_id in sources, "Unknown source ID. Check the project.")
@@ -44,11 +44,11 @@ def require_use(project, source_id, purpose):
     """Resolve and check one source in a freshly opened workspace."""
     source = next((s for s in project["snapshot"]["sources"] if s["source_id"] == source_id), None)
     require(source is not None, "Unknown source ID. Reopen the project.")
-    _check(project, source, purpose, utc_day())
+    check_source(project, source, purpose, utc_day())
     return source
 
 
-def _check(project, source, purpose, day):
+def check_source(project, source, purpose, day):
     require(isinstance(purpose, str) and purpose in SCOPES, "Unknown permission purpose.")
     rights = source["authorization"]
     require(active(rights, day), "Check permission status and expiry before use.")
@@ -73,7 +73,7 @@ def export_lineage(workspace, project_id, revision, sample_ids, *, distribution)
     """Return only authorized 0.1.0 lineage, or raise without returning partial results."""
     require(distribution in ("local", "redistributable"), "Check the intended distribution.")
     require(isinstance(sample_ids, (list, tuple)) and sample_ids, "Select samples for validation.")
-    project = _open(workspace, project_id, revision)
+    project = open_revision(workspace, project_id, revision)
     snapshot = project["snapshot"]
     samples = index(snapshot["annotations"], "sample_id")
     frames = index(snapshot["frames"], "frame_id")
@@ -89,7 +89,7 @@ def export_lineage(workspace, project_id, revision, sample_ids, *, distribution)
     lineage = []
     for key in sorted({frame["source_id"] for frame in selected.values()}):
         source = sources[key]
-        _check(project, source, purpose, day)
+        check_source(project, source, purpose, day)
         # The manifest has one scope for the combined media and label package.
         rights = source["authorization"]
         labels = project["permissions"][key][-1]["review"]["labels"]

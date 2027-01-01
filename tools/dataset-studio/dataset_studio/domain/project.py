@@ -219,6 +219,8 @@ def validate(project, version=FORMAT):
                 common += " taxonomy"
             if "permissions" in project:
                 common += " permissions"
+            if "split_plan" in project:
+                common += " split_plan"
         fields(project, common)
         require(type(project["format"]) is int and project["format"] == version)
         require(isinstance(project["name"], str) and project["name"].strip())
@@ -260,6 +262,10 @@ def validate(project, version=FORMAT):
             validate_taxonomy(project["taxonomy"])
         for item in annotations.values():
             annotation_record(item, frames, project.get("taxonomy"))
+        if "split_plan" in project:
+            from dataset_studio.domain.splitting import validate_plan
+
+            validate_plan(project["split_plan"], sources, frames, annotations)
         if version == 1:
             return
         decisions = project.get("frame_decisions", [])
@@ -306,11 +312,13 @@ def check_taxonomy_edits(before, after):
 def check_edits(before, after):
     """Save is append/update. Retain assigned identities, including exclusions."""
     from dataset_studio.domain.provenance import check_permissions
+    from dataset_studio.domain.splitting import check_plan_edits
 
     decisions = before.get("frame_decisions", [])
     require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
             "Preserve frame decisions. Append a new choice to undo a selection.")
     check_permissions(before, after)
+    check_plan_edits(before, after)
     check_taxonomy_edits(before, after)
     for key, job in before["jobs"].items():
         old = job["checkpoint"]

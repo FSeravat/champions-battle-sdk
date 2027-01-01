@@ -9,10 +9,12 @@ from dataset_studio.adapters.ffmpeg import FFmpeg
 from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError, fields, require
+from dataset_studio.domain.splitting import SPLITS
 from dataset_studio.services.catalog import FrameCatalog
 from dataset_studio.services.extraction import Extraction
 from dataset_studio.services.provenance import export_lineage, record
 from dataset_studio.services.selection import FrameSelection
+from dataset_studio.services.splitting import check_split, split
 from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace, unique_keys
@@ -62,6 +64,17 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
+        if args.action in ("split", "check-split"):
+            if args.action == "split":
+                weights = {name: getattr(args, name) for name in SPLITS
+                           if getattr(args, name) is not None}
+                report = split(workspace, args.project_id, args.revision, weights,
+                               seed=args.seed, distribution=args.distribution,
+                               exact=args.exact, near=args.near)
+            else:
+                report = check_split(workspace, args.project_id, args.revision)
+            print(json.dumps(report, sort_keys=True))
+            return 0
         if args.action in ("review-frames", "select-frame"):
             selection = FrameSelection(workspace, FrameCache(args.directory))
             if args.action == "review-frames":

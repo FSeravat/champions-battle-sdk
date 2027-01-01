@@ -112,6 +112,26 @@ class StudioSmoke(unittest.TestCase):
         self.command(*review, "8", "source-a", "revoked", stdin=private)
         self.command(*check, "9", "local", "label-a", expected=1)
 
+    def test_offline_split_and_recheck(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "split"
+        root.mkdir()
+        fixture = json.loads((studio.ROOT / "tests/storage-v1.json").read_bytes())
+        fixture["snapshot"]["annotations"][0]["review"] = "verified"
+        (root / "project.studio.json").write_text(json.dumps(fixture), encoding="utf-8")
+        self.command(self.python, "project", "migrate", root)
+        args = [root, "legacy-example"]
+        self.command(self.python, "project", "review-source", *args, "7", "source-a", "granted",
+                     "--scope", "capture", "retain", "annotate", "evaluate", "export",
+                     "--labels", "evaluate", "export", "--expires", "never",
+                     stdin='{"reviewer":"private-id","evidence":"private-proof"}')
+        command = [self.python, "project", "split", *args, "8", "--seed", "42", "--development", "1"]
+        self.assertIn("independent", self.command(*command, "--holdout", "1", expected=1))
+        result = self.command(*command)
+        self.assertNotIn("private", result)
+        self.assertEqual(json.loads(result)["memberships"], {"label-a": "development"})
+        self.assertEqual(self.command(self.python, "project", "check-split", *args, "9"), result)
+
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"
         self.assertIn("outside", self.command(self.base, "setup", local, expected=2))

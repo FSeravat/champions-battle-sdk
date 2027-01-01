@@ -153,6 +153,8 @@ and revalidation of snapshot 8. A distribution flag alone cannot grant rights.
   Each row selects one declared split. A source, sequence or non-null
   duplicate group must never cross splits, including transitive connections.
   Null means no duplicate group assigned. A split name confers no usage rights.
+  See [grouped splitting](dataset-studio-splitting.md) for private policy
+  settings, checks and regeneration.
 - Inline `validation` binds the policy, version, check date, warning codes
   and zero errors to the exact snapshot revision. Invalidate on changes to
   data, rights, assignment or policy. Reconcile `statistics` totals by split

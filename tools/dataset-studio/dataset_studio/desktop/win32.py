@@ -153,6 +153,7 @@ class Layout:
 class Dialog:
     def __init__(self, layout):
         self.commands = deque()
+        self.form_changed = False
         self.bitmap = self.viewport = None
         self.canvas = self.crop = self.crop_view = None
 
@@ -172,6 +173,8 @@ class Dialog:
             if message == WM_COMMAND and wparam in layout.buttons:  # BN_CLICKED
                 self.commands.append(layout.buttons[wparam])
                 return 1
+            if message == WM_COMMAND and wparam >> 16 in (0x300, 1):  # EN_CHANGE / CBN_SELCHANGE
+                self.form_changed = True
             return 0
 
         self.procedure = procedure  # Pin the callback for the lifetime of the window.
@@ -201,6 +204,8 @@ class Dialog:
 
     def write(self, key, text):
         set_text(self.handles[key], text)
+        if key in ("exact", "notes"):  # WM_SETTEXT on multiline controls omits EN_CHANGE.
+            self.form_changed = True
 
     def focus(self, key):
         send(self.hwnd, WM_NEXTDLGCTL, self.handles[key], 1)
@@ -224,7 +229,7 @@ class Dialog:
                         c.c_short(message.lParam >> 16).value)
             if message.hWnd == self.hwnd and message.message == WM_TIMER:
                 return "Tick"
-            if message.message == 0x100 and key_state(0x11) >= 0:  # WM_KEYDOWN without Ctrl
+            if message.message == 0x100:  # WM_KEYDOWN
                 command = self.shortcut(message)
                 if command:
                     return command

@@ -1,11 +1,16 @@
 """Decoded boundaries, non-destructive crops and real annotation transactions."""
 
+from pathlib import Path
+import subprocess
+import sys
 from unittest import TestCase
+from unittest.mock import patch
 
 from dataset_studio.desktop.canvas import Canvas, corners
 from dataset_studio.desktop.preview import Bitmap, Viewport
-from dataset_studio.domain.project import WorkspaceError
-from dataset_studio.services.annotations import regions, save_region, save_transcription
+from dataset_studio.domain.project import OCR_HISTORY_LIMIT, WorkspaceError
+from dataset_studio.services.annotations import regions, replay, save_region, save_transcription, verify
+from dataset_studio.services.browser import Browser
 from dataset_studio.services.provenance import record
 from test_extraction import ExtractionFixture
 
@@ -77,6 +82,109 @@ class RegionTests(ExtractionFixture):
         fields = dict(text=None, notes="", category_id="message", language="mul", layout_id="wide")
         return save_transcription(self.workspace, data, self.frame, data["progress"]["sample_id"],
                                   **dict(fields, **changes))
+
+    def replay(self, data, action="undo"):
+        return replay(self.workspace, data, self.frame, action=action)
+
+    def test_review_filters_and_multiple_regions_never_replay_verification(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        first = data["progress"]["sample_id"]
+        with self.assertRaises(WorkspaceError):
+            verify(self.workspace, data, self.frame, first)
+        data = self.transcribe(data, text="", notes="empty")
+        data = verify(self.workspace, data, self.frame, first)
+        data = save_region(self.workspace, data, self.frame, None, (2, 0, 4, 2))
+        second = data["progress"]["sample_id"]
+        self.assertEqual(Browser(data, self.cache).page(0, "Pending").total, 2)
+        data = self.transcribe(data, exclusion="uncertain")
+        with self.assertRaises(WorkspaceError):
+            verify(self.workspace, data, self.frame, second)
+        self.assertEqual(Browser(data, self.cache).page(0, "Completed").total, 1)
+        data = save_region(self.workspace, data, self.frame, first, (0, 1, 2, 2))
+        self.assertEqual(Browser(data, self.cache).page(0, "Completed").total, 0)
+        data = self.replay(self.workspace.open())
+        a, b = data["snapshot"]["annotations"]
+        self.assertEqual((a["review"], a["revision"], a["box"]), ("pending", 5, [0, 0, 2, 2]))
+        self.assertEqual(b["reason"], "uncertain")
+        data = self.replay(data)
+        self.assertEqual(data["progress"]["sample_id"], second)
+        self.assertEqual(data["snapshot"]["annotations"][1]["reason"], "untranscribed")
+        data = self.replay(data, "redo")
+        self.assertEqual(data["snapshot"]["annotations"][1]["reason"], "uncertain")
+        data = self.replay(data, "redo")
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "pending")
+        self.assertEqual([e["review"] for e in data["ocr_reviews"] if e["sample_id"] == first],
+                         ["pending", "pending", "verified", "pending"])
+        with self.assertRaisesRegex(WorkspaceError, "history"):
+            self.workspace.save(dict(data, ocr_reviews=[]))
+
+    def test_text_notes_failure_redo_invalidation_and_stable_deletion(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        key = data["progress"]["sample_id"]
+        data = self.replay(data)
+        self.assertFalse(regions(data, self.frame))
+        data = self.replay(data, "redo")
+        self.assertEqual(data["progress"]["sample_id"], key)
+        data = self.transcribe(data, text=" old ", notes="note")
+        data = verify(self.workspace, data, self.frame, key)
+        data = self.transcribe(data, text=" old ", notes="private")
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "verified")
+        data = self.replay(data)
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "verified")
+        self.assertEqual(data["ocr_notes"][key], "note")
+        data = self.replay(data, "redo")
+        data = self.transcribe(data, text=" new ")
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "pending")
+        data = self.replay(data)
+        row = data["snapshot"]["annotations"][0]
+        self.assertEqual((row["payload"]["text"], row["review"]), (" old ", "pending"))
+        self.assertEqual(data["ocr_notes"][key], "private")
+        with patch("os.replace", side_effect=OSError), self.assertRaises(WorkspaceError):
+            self.replay(data, "redo")
+        self.assertEqual(data, self.workspace.open())
+        data = self.replay(data, "redo")
+        self.assertEqual(data["snapshot"]["annotations"][0]["payload"]["text"], " new ")
+        data = self.replay(data)
+        data = save_region(self.workspace, data, self.frame, key, None)
+        with self.assertRaisesRegex(WorkspaceError, "No edits"):
+            self.replay(data, "redo")
+        data = self.replay(data)
+        self.assertEqual(data["progress"]["sample_id"], key)
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "pending")
+
+    def test_bounded_edits_survive_restart_and_are_scoped_to_frame(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        for i in range(OCR_HISTORY_LIMIT + 1):
+            data = self.transcribe(data, text=str(i))
+        data = save_region(self.workspace, data, self.second["frame_id"], None, (2, 0, 4, 2))
+        self.assertEqual(len(data["ocr_history"]["undo"]), OCR_HISTORY_LIMIT)
+        data = self.replay(self.workspace.open())
+        self.assertEqual(data["snapshot"]["annotations"][0]["payload"]["text"], str(OCR_HISTORY_LIMIT - 1))
+        self.assertEqual(len(regions(data, self.second["frame_id"])), 1)
+
+    def test_process_exit_before_replace_keeps_last_review_cursor_and_history(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        data = self.transcribe(data, text="committed")
+        saved = verify(self.workspace, data, self.frame, data["progress"]["sample_id"])
+        script = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from dataset_studio.adapters.local import LocalStore
+from dataset_studio.services.workspace import Workspace
+from dataset_studio.services.annotations import save_region
+workspace = Workspace(LocalStore(Path(sys.argv[2])))
+data = workspace.open()
+os.replace = lambda *args: os._exit(42)
+save_region(workspace, data, **data["progress"], box=None)
+"""
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", script,
+                                 Path(__file__).resolve().parents[1], self.root], timeout=15)
+        self.assertEqual(result.returncode, 42)
+        self.assertTrue((self.root / "project.studio.pending").exists())
+        self.assertEqual(self.workspace.open(), saved)
+        with self.assertRaisesRegex(WorkspaceError, "Interrupted"):
+            self.replay(saved)
 
     def test_exact_drafts_and_private_notes_round_trip(self):
         data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))

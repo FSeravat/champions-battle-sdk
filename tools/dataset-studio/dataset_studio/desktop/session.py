@@ -9,7 +9,7 @@ from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.desktop.preview import Bitmap
 from dataset_studio.domain.project import WorkspaceError, require
-from dataset_studio.services.annotations import save_region, save_transcription
+from dataset_studio.services.annotations import replay, save_region, save_transcription, verify
 from dataset_studio.services.browser import Browser, Page, completed
 from dataset_studio.services.provenance import require_use
 from dataset_studio.services.selection import FrameSelection
@@ -57,9 +57,9 @@ class Project:
             saved = workspace.save(updated)
         return Project(self.folder, saved, store.version)
 
-    def edit_region(self, operation, frame_id, sample_id, **fields):
+    def edit_region(self, operation, frame_id, **fields):
         store = LocalStore(self.folder)
-        saved = operation(Workspace(store), self.data, frame_id, sample_id, **fields)
+        saved = operation(Workspace(store), self.data, frame_id, **fields)
         return Project(self.folder, saved, store.version)
 
 
@@ -197,15 +197,21 @@ class Session:
             self.start("Review", self.project.save, *self.cursor, choice=choice, reason=reason)
 
     def edit_region(self, sample_id, box):
-        self.change_region(save_region, sample_id, box=box)
+        self.change_region(save_region, sample_id=sample_id, box=box)
 
-    def transcribe(self, sample_id, **fields):
-        self.change_region(save_transcription, sample_id, **fields)
+    def transcribe(self, sample_id, *, automatic=False, **fields):
+        self.change_region(save_transcription, sample_id=sample_id, automatic=automatic, **fields)
 
-    def change_region(self, operation, sample_id, **fields):
+    def verify(self, sample_id):
+        self.change_region(verify, sample_id=sample_id)
+
+    def replay(self, action):
+        self.change_region(replay, action=action)
+
+    def change_region(self, operation, *, automatic=False, **fields):
         if self.view and self.view.bitmap:
-            self.start("Region", self.project.edit_region, operation,
-                       self.view.page.current["frame_id"], sample_id, **fields)
+            self.start("Autosave" if automatic else "Region", self.project.edit_region, operation,
+                       self.view.page.current["frame_id"], **fields)
 
     def reset(self):
         if self.project is not None and self.pending is None:
@@ -245,7 +251,9 @@ class Session:
             if isinstance(result, Project):
                 self.project = result
                 self.cursor = result.cursor
-                self.view = self.view.refresh_regions(result) if self.status == "Region" else None
+                # Keep the crop open while typing. Apply filter changes when the form closes.
+                if self.status != "Autosave":
+                    self.view = self.view.refresh_regions(result) if self.status == "Region" else None
             elif isinstance(result, View):
                 self.view = result
                 if result.page.current:
@@ -263,6 +271,7 @@ class Session:
                 "Save": "Progress saved.",
                 "Review": "Review and position saved.",
                 "Region": "Region change and position saved.",
+                "Autosave": "Transcription and position autosaved.",
                 "Browse": "Position saves when leaving Browser.",
             }.get(self.status, "Ready")
             self.failed = False

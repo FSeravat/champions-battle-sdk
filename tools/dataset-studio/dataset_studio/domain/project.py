@@ -12,6 +12,7 @@ SCHEMA = "0.1.0"
 FORMAT = 2
 FRAME_CHOICES = ("include", "exclude", "reset")
 OCR_EXCLUSIONS = ("ambiguous", "uncertain", "unreadable")
+OCR_HISTORY_LIMIT = 32
 SCOPES = {"capture", "retain", "annotate", "export", "evaluate", "redistribute"}
 TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layouts": "layout_id"}
 
@@ -142,6 +143,16 @@ def validate_box(box, width, height):
     require(0 <= left < right <= width and 0 <= top < bottom <= height, message)
 
 
+def validate_review(item):
+    review, reason = item["review"], item["reason"]
+    require(review in ("pending", "verified", "excluded"))
+    if reason is not None:
+        identifier(reason)
+        require(review != "verified")
+    else:
+        require(review != "excluded")
+
+
 def annotation_record(item, frames, taxonomy):
     fields(item, "schema_version sample_id revision frame_id box category_id language "
                  "layout_id review reason type type_version payload")
@@ -154,13 +165,7 @@ def annotation_record(item, frames, taxonomy):
     frame = frames[item["frame_id"]]
     require(isinstance(item["box"], list))
     validate_box(item["box"], frame["width"], frame["height"])
-    review, reason = item["review"], item["reason"]
-    require(review in ("pending", "verified", "excluded"))
-    if reason is not None:
-        identifier(reason)
-        require(review != "verified")
-    else:
-        require(review != "excluded")
+    validate_review(item)
     payload = item["payload"]
     require(isinstance(payload, dict))
     if supported_ocr(item):
@@ -169,7 +174,35 @@ def annotation_record(item, frames, taxonomy):
                 require(item[field] in taxonomy[group], f"Configure {group} before assigning a value.")
         fields(payload, "text")
         require(isinstance(payload["text"], str) or
-                (payload["text"] is None and reason is not None))
+                (payload["text"] is None and item["reason"] is not None))
+
+
+def validate_ocr_history(project, annotations, frames):
+    history = project.get("ocr_history", {"undo": [], "redo": []})
+    fields(history, "undo redo")
+    require(all(isinstance(stack, list) for stack in history.values()))
+    require(len(history["undo"]) + len(history["redo"]) <= OCR_HISTORY_LIMIT)
+    for stack in history.values():
+        for entry in stack:
+            fields(entry, "annotation notes")
+            item = entry["annotation"]
+            annotation_record(item, frames, project.get("taxonomy"))
+            current = annotations[item["sample_id"]]
+            require(supported_ocr(item) and supported_ocr(current) and
+                    item["frame_id"] == current["frame_id"] and isinstance(entry["notes"], str))
+            if item["review"] == "excluded":
+                require(item["reason"] in (*OCR_EXCLUSIONS, "deleted"))
+    reviews = project.get("ocr_reviews", [])
+    require(isinstance(reviews, list))
+    last = {}
+    for event in reviews:
+        fields(event, "sample_id revision review reason")
+        key = event["sample_id"]
+        item = annotations[key]
+        integer(event["revision"], 1)
+        require(supported_ocr(item) and last.get(key, 0) < event["revision"] <= item["revision"])
+        last[key] = event["revision"]
+        validate_review(event)
 
 
 def relative_path(value):
@@ -220,6 +253,10 @@ def validate(project, version=FORMAT):
                 common += " taxonomy"
             if "ocr_notes" in project:
                 common += " ocr_notes"
+            if "ocr_history" in project:
+                common += " ocr_history"
+            if "ocr_reviews" in project:
+                common += " ocr_reviews"
             if "permissions" in project:
                 common += " permissions"
             if "split_plan" in project:
@@ -271,6 +308,7 @@ def validate(project, version=FORMAT):
             validate_plan(project["split_plan"], sources, frames, annotations)
         if version == 1:
             return
+        validate_ocr_history(project, annotations, frames)
         notes = project.get("ocr_notes", {})
         require(isinstance(notes, dict))
         for sample, note in notes.items():
@@ -322,6 +360,9 @@ def check_edits(before, after):
     from dataset_studio.domain.splitting import check_plan_edits
 
     decisions = before.get("frame_decisions", [])
+    reviews = before.get("ocr_reviews", [])
+    require(after.get("ocr_reviews", [])[:len(reviews)] == reviews,
+            "Preserve OCR review history.")
     require(after.get("frame_decisions", [])[:len(decisions)] == decisions,
             "Preserve frame decisions. Append a new choice to undo a selection.")
     check_permissions(before, after)

@@ -240,6 +240,116 @@ class WindowSmoke(unittest.TestCase):
         self.assertEqual(self.window.read("exact"), " keep draft ")
         self.assertIn("conflict", self.window.read("status"))
 
+    def tick(self, now):
+        with patch("dataset_studio.desktop.transcription.monotonic", return_value=now):
+            self.window.commands.append("Tick")
+            self.assertTrue(self.window.step())
+
+    def test_autosave_typing_during_write_and_verify_after_restart(self):
+        workspace = self.open_boxes()
+        window = self.window
+        self.click("filter")
+        self.wait()
+        self.click("nextBox")
+        self.click("transcribe")
+        window.write("exact", "first")
+        self.click("verify")  # Even before the timer sees the edit, verification must refuse it.
+        self.assertIsNone(window.session.pending)
+        self.tick(0)
+        self.assertIn("Unsaved", window.read("status"))
+        self.tick(1)
+        self.assertIsNone(window.session.pending)
+        self.assertEqual(native.focus_window(), window.handles["exact"])
+        self.tick(2)
+        self.assertEqual(window.session.status, "Autosave")
+        self.assertEqual(native.focus_window(), window.handles["exact"])
+        window.write("exact", "second")
+        self.wait()
+        self.assertIn("Unsaved", window.read("status"))
+        self.assertEqual(workspace.open()["snapshot"]["annotations"][0]["payload"]["text"], "first")
+        self.tick(time.monotonic() + 2)
+        self.wait()
+        self.assertIn("autosaved", window.read("status"))
+        self.assertTrue(window.transcribing)
+        self.assertEqual(native.focus_window(), window.handles["exact"])
+        window.write("exact", "unsaved")
+        window.close()  # Bypass the normal close guard without another timer tick.
+        self.launch()
+        window = self.window
+        window.write("folder", str(self.first))
+        self.click("Open")
+        self.wait()
+        self.click("Browser")
+        self.wait()
+        self.click("boxes")
+        self.click("filter")
+        self.wait()
+        self.click("transcribe")
+        self.assertEqual(window.read("exact"), "second")
+        self.click("verify")
+        self.wait()
+        self.assertIn("Verified", window.read("legend"))
+        self.assertIn("Completed", window.read("details"))
+        self.assertEqual(window.session.view.page.mode, "All")
+        with patch.object(native, "key_state", return_value=-1):
+            for key, action in (("Z", "undo"), ("Y", "redo")):
+                self.assertEqual(window.shortcut(MSG(hWnd=window.handles["boxes"], wParam=ord(key))), action)
+        self.click("undo")
+        self.wait()
+        self.assertIn("Pending", window.read("legend"))
+        self.assertIn("verified", window.read("details"))
+        self.assertIn("pending", window.read("details"))
+        self.assertEqual(workspace.open()["snapshot"]["annotations"][0]["payload"]["text"], "first")
+        self.click("redo")
+        self.wait()
+        self.assertIn("Pending", window.read("legend"))
+        self.assertEqual(workspace.open()["snapshot"]["annotations"][0]["payload"]["text"], "second")
+
+    def test_autosave_failure_stops_retries_and_keeps_draft(self):
+        workspace = self.open_boxes()
+        saved = workspace.open()
+        self.click("nextBox")
+        self.click("transcribe")
+        window = self.window
+        with patch("os.fsync", side_effect=OSError("private")):
+            for now in range(6):
+                window.write("exact", str(now))
+                self.tick(now)
+            self.assertEqual(window.session.status, "Autosave")
+            self.wait(error=True)
+        self.tick(20)
+        self.assertIsNone(window.session.pending)
+        self.assertIn("Unsaved", window.read("status"))
+        self.assertNotIn("private", window.read("status"))
+        self.assertEqual(window.read("exact"), "5")
+        self.assertEqual(workspace.open(), saved)
+        self.click("saveText")
+        self.wait()
+        self.assertEqual(workspace.open()["snapshot"]["annotations"][0]["payload"]["text"], "5")
+
+    def test_autosave_exclusion_leaves_filtered_view_on_form_close(self):
+        workspace = self.open_boxes()
+        window = self.window
+        self.click("filter")
+        self.wait()
+        self.click("nextBox")
+        self.click("transcribe")
+        handle = window.handles["exclusion"]
+        native.send(handle, native.CB_SETCURSEL, window.options["exclusion"].index("uncertain"), 0)
+        native.send(window.hwnd, native.WM_COMMAND, (1 << 16) | 100, handle)  # CBN_SELCHANGE
+        self.tick(1)
+        self.tick(3)
+        self.wait()
+        self.assertTrue(window.transcribing)
+        self.assertIn("Excluded - uncertain", window.read("ocrStatus"))
+        window.write("notes", "discard me")
+        self.click("cancelText")
+        self.wait()
+        self.assertEqual(window.session.view.page.mode, "All")
+        self.assertIn("Completed", window.read("details"))
+        self.assertIn("Excluded - uncertain", window.read("legend"))
+        self.assertFalse(workspace.open()["ocr_notes"])
+
     def test_canvas_pointer_gestures_crop_and_delete(self):
         workspace = self.open_boxes()
         window = self.window

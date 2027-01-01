@@ -145,6 +145,13 @@ class Window(BrowserControls, native.Dialog):
         operation = session.status
         if not session.poll():
             return
+        if operation == "Autosave":
+            if not session.failed:
+                self.write("summary", session.project.summary)
+                self.show_cursor()
+            self.refresh()
+            self.transcription_result()
+            return
         if previous is not session.project:
             if self.transcribing:
                 self.show_transcription(False)
@@ -178,6 +185,7 @@ class Window(BrowserControls, native.Dialog):
                 self.navigate("Progress")
         # Restore editing focus only if the user hasn't moved away.
         if self.transcribing:
+            self.transcription_result()
             self.focus("exact")
         elif native.focus_window() == self.handles[session.page]:
             self.focus("boxes" if self.editing and not session.pending else session.navigate(session.page))
@@ -189,6 +197,8 @@ class Window(BrowserControls, native.Dialog):
             if self.canvas and self.canvas.anchor and native.captured() != self.handles["preview"]:
                 self.cancel_drag()
             self.collect()
+            if self.transcribing:
+                self.check_transcription()
             return True
         if self.transcribing:
             self.transcription_command(command)

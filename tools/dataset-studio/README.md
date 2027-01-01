@@ -25,6 +25,8 @@ Open the [desktop browser](../../docs/dataset-studio-browser.md) with
 Alt+B to inspect cached frames, change inclusion and resume a review.
 Press B in the browser to [edit boxes and preview crops](../../docs/dataset-studio-browser.md#edit-text-regions).
 Select a crop and press T to [transcribe exact text](../../docs/dataset-studio-browser.md#transcribe-a-crop).
+Use **Verify saved text** for human review and Ctrl+Z or Ctrl+Y in
+**Boxes** to [undo or redo saved edits](../../docs/dataset-studio-browser.md#verify-and-revise).
 There is no installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.

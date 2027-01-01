@@ -71,6 +71,8 @@ Use the pair `type` and `type_version` to select a payload schema. Only
 `ocr` at `0.1.0` is understood. Treat a future version of OCR as opaque too.
 Register new type validators explicitly before editing or exporting them.
 Unsupported envelope versions fail even when the payload looks familiar.
+The [extension review](dataset-studio-extensions.md) shows how a test-only
+validator reuses this envelope without widening the portable OCR contract.
 
 For OCR, store the exact Unicode transcription in `payload.text`.
 Never trim, normalize, case-fold, guess unreadable text or turn a machine

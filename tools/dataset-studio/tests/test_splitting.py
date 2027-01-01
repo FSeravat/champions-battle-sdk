@@ -60,6 +60,19 @@ class Splitting(unittest.TestCase):
     def check(self):
         return check_split(Workspace(self.store), self.key, self.revision())
 
+    def test_verified_unknown_types_and_versions_stay_out_of_ocr_splits(self):
+        self.fixture("a")
+        project = self.workspace.open()
+        rows = project["snapshot"]["annotations"]
+        schema = Path(__file__).with_name("object-detection-0.1.0.schema.json")
+        rows.append(json.loads(schema.read_bytes())["examples"][0])
+        rows.append(dict(rows[0], sample_id="future-ocr", type_version="0.2.0"))
+        self.workspace.save(project)
+        report = self.generate(dict(development=1))
+        self.assertEqual(report["memberships"], {"a": "development"})
+        self.assertEqual(report["skipped"], {"unsupported": 2})
+        self.assertEqual(self.check(), report)
+
     def test_order_and_seed_golden_membership(self):
         self.fixture()
         first = self.generate(WEIGHTS)

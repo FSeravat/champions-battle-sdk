@@ -28,6 +28,8 @@ Select a crop and press T to [transcribe exact text](../../docs/dataset-studio-b
 There is no installer yet.
 See [ADR 014](../../docs/014-dataset-studio.md) for service boundaries and
 [ADR 015](../../docs/015-studio-packaging.md) for provisioning decisions.
+See [annotation extensions](../../docs/dataset-studio-extensions.md) for a
+test-only object detection example and the limits of the OCR format.
 
 ## Windows x64 quick start
 

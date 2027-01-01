@@ -142,7 +142,7 @@ class WindowSmoke(unittest.TestCase):
         self.key(0x21)
         self.assertIn("Excluded", self.window.read("row1"))
 
-    def test_canvas_pointer_gestures_crop_and_delete(self):
+    def open_boxes(self):
         store = LocalStore(self.first)
         store.path.write_bytes(Path(__file__).with_name("storage-v1.json").read_bytes())
         workspace = Workspace(store)
@@ -162,6 +162,87 @@ class WindowSmoke(unittest.TestCase):
         self.wait()
         window.write("reason", "keep-context")
         self.click("boxes")
+        return workspace
+
+    def test_transcribe_multilingual_crop_and_reopen(self):
+        workspace = self.open_boxes()
+        window = self.window
+        self.click("nextBox")
+        self.click("transcribe")
+        self.assertTrue(window.transcribing, window.read("status"))
+        self.assertEqual(native.focus_window(), window.handles["exact"])
+        self.assertEqual(window.read("exact"), "  例 e\u0301\n ")
+        for key in ("B", "T", "C", "N"):
+            self.assertIsNone(window.shortcut(MSG(hWnd=native.focus_window(), wParam=ord(key))))
+        # Deliver a committed Unicode IME character without requiring a specific keyboard layout.
+        window.write("exact", "")
+        native.send(window.handles["exact"], 0x286, ord("猫"), 1)  # WM_IME_CHAR
+        self.assertTrue(window.step())  # Process the posted WM_CHAR before reading the control.
+        self.assertEqual(window.read("exact"), "猫")
+        text = "  شَكْل  e\u0301 🐾\r\n日本語\n" + "例" * 33000 + "  "
+        window.write("exact", text)
+        window.write("notes", "  疑問\r\n ")
+        for key, value in (("category_id", "name"), ("language", "unknown"),
+                           ("layout_id", "unknown"), ("exclusion", "ambiguous")):
+            native.send(window.handles[key], native.CB_SETCURSEL, window.options[key].index(value), 0)
+        native.send(window.hwnd, native.WM_CLOSE, 0, 0)
+        self.assertTrue(window.step())
+        self.assertTrue(window.transcribing)
+        self.click("saveText")
+        self.wait()
+        self.assertFalse(window.transcribing)
+        self.assertIn("Excluded - ambiguous", window.read("legend"))
+        row = workspace.open()["snapshot"]["annotations"][0]
+        self.assertEqual(row["payload"], dict(text=text))
+        self.assertEqual((row["category_id"], row["language"], row["layout_id"]),
+                         ("name", "unknown", "unknown"))
+        window.close()
+        self.launch()
+        window = self.window
+        window.write("folder", str(self.first))
+        self.click("Open")
+        self.wait()
+        self.click("Browser")
+        self.wait()
+        self.click("boxes")
+        self.click("transcribe")
+        self.assertIn("Excluded - ambiguous", window.read("ocrStatus"))
+        self.assertEqual(window.read("exact"), text)
+        self.assertEqual(window.read("notes"), "  疑問\r\n ")
+        self.assertIn("ambiguous", window.read("exclusion"))
+        window.write("exact", "discard")
+        self.click("cancelText")
+        self.click("transcribe")
+        self.assertEqual(window.read("exact"), text)
+
+    def test_pending_empty_string_and_missing_label(self):
+        workspace = self.open_boxes()
+        self.click("nextBox")
+        for text, reason in (("", None), (None, "untranscribed")):
+            self.click("transcribe")
+            self.window.write("exact", "")
+            self.click("emptyText")
+            self.click("saveText")
+            self.wait()
+            row = workspace.open()["snapshot"]["annotations"][0]
+            self.assertEqual((row["review"], row["reason"], row["payload"]["text"]),
+                             ("pending", reason, text))
+
+    def test_failed_transcription_preserves_draft(self):
+        workspace = self.open_boxes()
+        self.click("nextBox")
+        self.click("transcribe")
+        self.window.write("exact", " keep draft ")
+        workspace.save(workspace.open())
+        self.click("saveText")
+        self.wait(error=True)
+        self.assertTrue(self.window.transcribing)
+        self.assertEqual(self.window.read("exact"), " keep draft ")
+        self.assertIn("conflict", self.window.read("status"))
+
+    def test_canvas_pointer_gestures_crop_and_delete(self):
+        workspace = self.open_boxes()
+        window = self.window
 
         def mouse(event, x, y):
             x, y = window.viewport.display(x, y)

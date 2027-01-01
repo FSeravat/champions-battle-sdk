@@ -11,6 +11,7 @@ from dataset_studio.domain.video import MATRIX
 SCHEMA = "0.1.0"
 FORMAT = 2
 FRAME_CHOICES = ("include", "exclude", "reset")
+OCR_EXCLUSIONS = ("ambiguous", "uncertain", "unreadable")
 SCOPES = {"capture", "retain", "annotate", "export", "evaluate", "redistribute"}
 TAXONOMY_FIELDS = {"categories": "category_id", "languages": "language", "layouts": "layout_id"}
 
@@ -217,6 +218,8 @@ def validate(project, version=FORMAT):
                 common += " frame_decisions"
             if "taxonomy" in project:
                 common += " taxonomy"
+            if "ocr_notes" in project:
+                common += " ocr_notes"
             if "permissions" in project:
                 common += " permissions"
         fields(project, common)
@@ -262,6 +265,10 @@ def validate(project, version=FORMAT):
             annotation_record(item, frames, project.get("taxonomy"))
         if version == 1:
             return
+        notes = project.get("ocr_notes", {})
+        require(isinstance(notes, dict))
+        for sample, note in notes.items():
+            require(supported_ocr(annotations[sample]) and isinstance(note, str))
         decisions = project.get("frame_decisions", [])
         require(isinstance(decisions, list))
         for decision in decisions:
@@ -347,4 +354,6 @@ def check_edits(before, after):
                 require(all(old[k] == new[k] for k in ("frame_id", "type", "type_version")),
                         "Annotation identity changed. Assign a new sample ID.")
                 if any(new[k] != old[k] for k in ("box", "payload", *TAXONOMY_FIELDS.values())):
-                    require(new["review"] == "pending", "Reset edited annotation to pending.")
+                    excluded = (new["review"] == "excluded" and new["reason"] in OCR_EXCLUSIONS)
+                    require(new["review"] == "pending" or excluded,
+                            "Reset edited annotation to pending or explicitly exclude it.")

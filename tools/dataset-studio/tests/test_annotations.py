@@ -5,7 +5,7 @@ from unittest import TestCase
 from dataset_studio.desktop.canvas import Canvas, corners
 from dataset_studio.desktop.preview import Bitmap, Viewport
 from dataset_studio.domain.project import WorkspaceError
-from dataset_studio.services.annotations import regions, save_region
+from dataset_studio.services.annotations import regions, save_region, save_transcription
 from dataset_studio.services.provenance import record
 from test_extraction import ExtractionFixture
 
@@ -72,6 +72,57 @@ class RegionTests(ExtractionFixture):
         self.data = record(self.workspace, snapshot["project_id"], snapshot["revision"], self.key,
                            status="granted", reviewer="test", evidence="synthetic", expires="never",
                            scope=["capture", "retain", "annotate"])
+
+    def transcribe(self, data, **changes):
+        fields = dict(text=None, notes="", category_id="message", language="mul", layout_id="wide")
+        return save_transcription(self.workspace, data, self.frame, data["progress"]["sample_id"],
+                                  **dict(fields, **changes))
+
+    def test_exact_drafts_and_private_notes_round_trip(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        sample = data["progress"]["sample_id"]
+        notes = "  確認\t\nملاحظة  "
+        for revision, text in enumerate(("  e\u0301 é\t例 🦊\r\nمرحبا\nשָׁלוֹם  ", " \t ", "", None), 2):
+            old = data["snapshot"]["annotations"][0]
+            saved = self.transcribe(data, text=text, notes=notes)
+            data = self.workspace.open()
+            self.assertEqual(data, saved)
+            self.assertEqual(data["ocr_notes"], {sample: notes})
+            self.assertEqual(data["snapshot"]["annotations"], [
+                dict(old, revision=revision, payload=dict(text=text), review="pending",
+                     reason="untranscribed" if text is None else None, category_id="message",
+                     language="mul", layout_id="wide")])
+        self.assertNotIn(sample, self.transcribe(data)["ocr_notes"])
+
+    def test_explicit_exclusions_stay_visible_until_resolved_or_deleted(self):
+        data = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        sample = data["progress"]["sample_id"]
+        for reason, text in (("ambiguous", "e\u0301"), ("uncertain", "?? "), ("unreadable", None)):
+            data = self.transcribe(data, text=text, notes="blur", exclusion=reason)
+            row = self.workspace.open()["snapshot"]["annotations"][0]
+            self.assertEqual((row["review"], row["reason"], row["payload"]["text"]),
+                             ("excluded", reason, text))
+            self.assertIn(sample, regions(data, self.frame))
+        data = save_region(self.workspace, data, self.frame, sample, (0, 0, 3, 2))
+        self.assertEqual(data["snapshot"]["annotations"][0]["review"], "excluded")
+        data = self.transcribe(data, text="resolved")
+        row = data["snapshot"]["annotations"][0]
+        self.assertEqual((row["review"], row["reason"]), ("pending", None))
+        deleted = save_region(self.workspace, data, self.frame, sample, None)
+        with self.assertRaises(WorkspaceError):
+            self.transcribe(dict(deleted, progress=data["progress"]), text="revive")
+
+    def test_invalid_transcriptions_are_atomic(self):
+        saved = save_region(self.workspace, self.data, self.frame, None, (0, 0, 2, 2))
+        for changes in (dict(exclusion="deleted"), dict(exclusion=""), dict(text=42),
+                        dict(notes=42), dict(language="ja"), dict(text="\ud800")):
+            with self.subTest(changes=changes), self.assertRaises(WorkspaceError):
+                self.transcribe(saved, **changes)
+        self.assertEqual(self.workspace.open(), saved)
+        self.transcribe(saved, text="current")
+        with self.assertRaisesRegex(WorkspaceError, "conflict"):
+            self.transcribe(saved, text="stale")
+        self.assertEqual(self.workspace.open()["snapshot"]["annotations"][0]["payload"]["text"], "current")
 
     def test_create_move_delete_and_reopen(self):
         before = self.image(self.first).read_bytes()

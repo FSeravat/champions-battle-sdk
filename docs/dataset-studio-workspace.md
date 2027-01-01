@@ -41,6 +41,7 @@ your edits before retrying. Keep a single active editing session per project.
 | `frame_decisions` | Optional append-only [frame review history](dataset-studio-selection.md) in commit order. Older builds reject projects with this field. |
 | `permissions` | Optional private [review history](dataset-studio-provenance.md) keyed by source ID. Older Studio builds reject projects with this field. |
 | `taxonomy` | Private [OCR choices](#ocr-taxonomy) for this revision, including retired IDs. Older Studio builds reject projects with this field. |
+| `ocr_notes` | Optional private notes by OCR sample ID. Older Studio builds reject projects with this field. Keep a backup before editing. |
 | `progress` | Last `frame_id` and optional `sample_id` on that frame. Both null starts without a selection. Review progress is recorded per annotation in the snapshot. |
 | `jobs` | Map from job ID to `source_id`, `status` and an object `checkpoint` owned by that worker. Extraction checkpoints include [frame catalog links](dataset-studio-catalog.md#identity-and-extraction-history). |
 
@@ -53,7 +54,8 @@ Omit the last argument for a frame without a selected region.
 ```
 
 Keep assigned identities and use exclusions. Increment source and annotation
-revisions on edits. Changing a box or OCR text requires pending review.
+revisions on edits. Changing a box or OCR text requires pending review
+or an [explicit OCR exclusion](dataset-studio-browser.md#transcribe-a-crop).
 Unknown annotation types and versions remain read-only. Storage checks
 record structure and references. Validation for publication is separate.
 
@@ -112,7 +114,7 @@ Rename changes the display label only. For a different meaning, add a new
 ID and retire the old one. Retirement is permanent. Existing OCR annotations
 retain their values, revisions, review states and exact text. New assignments
 require active choices. Changing metadata on an annotation requires a new
-annotation revision and pending review. Unsupported annotation versions
+annotation revision and pending review or explicit exclusion. Unsupported annotation versions
 remain opaque and read-only.
 
 Opening a format 2 project without a taxonomy seeds it in memory. Explicit

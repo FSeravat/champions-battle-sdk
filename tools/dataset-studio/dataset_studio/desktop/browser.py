@@ -3,12 +3,13 @@
 from dataset_studio.desktop import win32 as native
 from dataset_studio.desktop.canvas import Canvas
 from dataset_studio.desktop.preview import Viewport
+from dataset_studio.desktop.transcription import TranscriptionControls
 from dataset_studio.services.annotations import regions
 from dataset_studio.services.browser import FILTERS, HISTORY, PAGE, history
 
 FRAME_CONTROLS = [f"row{i}" for i in range(PAGE)] + [
     "priorPage", "nextPage", "match", "reasonLabel", "reason", "include", "exclude", "reset"]
-BOX_CONTROLS = ("boxLabel", "crop", "newBox", "nextBox", "deleteBox", "boxHint", "legend")
+BOX_CONTROLS = ("boxLabel", "crop", "newBox", "nextBox", "deleteBox", "boxHint", "legend", "transcribe")
 
 
 def browser_layout(form, field, button):
@@ -44,8 +45,8 @@ def browser_layout(form, field, button):
     button("include", "&Include", 217, 274, 97)
     button("exclude", "E&xclude", 319, 274, 97)
     button("reset", "Clear override", 421, 274, 99)
-    form.add("legend", native.STATIC, "Gold = selection     |     Cyan = other boxes     |     B = return to frames",
-             217, 278, 303, 16, 0, "Browser")
+    button("transcribe", "Transcribe (T)", 217, 274, 101)
+    form.add("legend", native.STATIC, "", 325, 278, 195, 16, 0, "Browser")
 
 
 def describe(frame, entries, start, more):
@@ -72,15 +73,17 @@ def describe(frame, entries, start, more):
     return "\r\n".join(lines)
 
 
-class BrowserControls:
+class BrowserControls(TranscriptionControls):
     history_start = 0
     editing = False
 
     def shortcut(self, message):
-        if self.session.page != "Browser" or message.hWnd in (
+        if self.transcribing or self.session.page != "Browser" or message.hWnd in (
                 self.handles["details"], self.handles["reason"]):
             return None
         key = message.wParam
+        if self.canvas and self.canvas.box and key == ord("T"):
+            return "transcribe"
         shortcuts = {ord("N"): "newBox", ord("C"): "nextBox", 0x2E: "deleteBox", 0x1B: "cancelBox"}
         if self.canvas and key in shortcuts:
             return shortcuts[key]
@@ -129,17 +132,25 @@ class BrowserControls:
         count = len(canvas.boxes)
         hint = "Drag to draw" if canvas.drawing else "Select or draw"
         label = f"{count} {'box' if count == 1 else 'boxes'}     |     {hint}"
+        status = "Gold = selection    |    B = frames"
         if canvas.box:
             self.crop = self.bitmap.crop(canvas.box)
             w, h = self.crop.width, self.crop.height
             self.crop_view = Viewport(w, h, *native.dimensions(self.handles["crop"]))
             index = list(canvas.boxes).index(canvas.selected) + 1
             label = f"Crop {index} / {count}     |     {w} x {h} px\r\n{canvas.box}"
+            item = self.selected_annotation()
+            status = item["review"].capitalize()
+            if item["reason"]:
+                status += " - " + item["reason"]
+        self.write("legend", status)
+        self.write("ocrStatus", status)
         self.write("boxLabel", label)
         self.enable_box_buttons()
         native.invalidate(self.handles["crop"], None, False)
 
     def enable_box_buttons(self):
+        native.enable(self.handles["transcribe"], bool(self.canvas.box))
         native.enable(self.handles["nextBox"], bool(self.canvas.boxes))
         native.enable(self.handles["deleteBox"], bool(self.canvas.box))
 
@@ -188,6 +199,8 @@ class BrowserControls:
         for key, owner in self.pages.items():
             if owner == "Browser":
                 native.enable(self.handles[key], bool(page and not session.pending))
+            elif owner == "Transcription":
+                native.enable(self.handles[key], not session.pending)
         video = "Open a project in Projects to browse its frames."
         if page and sources:
             data = session.project.data
@@ -243,6 +256,8 @@ class BrowserControls:
         frame = page.current
         if isinstance(command, tuple):
             self.pointer(*command)
+        elif command == "transcribe" and self.canvas and self.canvas.box:
+            self.open_transcription()
         elif command == "boxes" and self.viewport:
             self.editing = not self.editing
             self.load_boxes()

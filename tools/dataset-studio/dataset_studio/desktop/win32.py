@@ -30,6 +30,7 @@ focus_window = bind("GetFocus", HWND)
 send = bind("SendMessageW", LPARAM, HWND, UINT, WPARAM, LPARAM)
 set_text = bind("SetWindowTextW", BOOL, HWND, c.c_wchar_p)
 get_text = bind("GetWindowTextW", c.c_int, HWND, c.c_wchar_p, c.c_int)
+text_length = bind("GetWindowTextLengthW", c.c_int, HWND)
 get_message = bind("GetMessageW", BOOL, Message, HWND, UINT, UINT)
 dialog_message = bind("IsDialogMessageW", BOOL, HWND, Message)
 translate = bind("TranslateMessage", BOOL, Message)
@@ -47,6 +48,8 @@ WM_MOVE_MOUSE, WM_DOWN, WM_UP = 0x200, 0x201, 0x202
 WM_CLOSE, WM_NEXTDLGCTL, WM_COMMAND, WM_TIMER = 0x10, 0x28, 0x111, 0x113
 BM_SETCHECK, BM_CLICK = 0xF1, 0xF5
 BUTTON, EDIT, STATIC = 0x80, 0x81, 0x82
+COMBOBOX = 0x85
+CB_ADDSTRING, CB_GETCURSEL, CB_RESETCONTENT, CB_SETCURSEL = 0x143, 0x147, 0x14B, 0x14E
 TABSTOP, BORDER, READONLY = 0x10000, 0x800000, 0x800
 
 delete_object = gdi.DeleteObject
@@ -183,9 +186,18 @@ class Dialog:
         self.pages = layout.pages
 
     def read(self, key):
-        text = c.create_unicode_buffer(32768)
+        text = c.create_unicode_buffer(text_length(self.handles[key]) + 1)
         get_text(self.handles[key], text, len(text))
         return text.value
+
+    def set_choices(self, key, entries, selected):
+        handle = self.handles[key]
+        send(handle, CB_RESETCONTENT, 0, 0)
+        for index, label in enumerate(entries):
+            buffer = c.create_unicode_buffer(label)
+            if send(handle, CB_ADDSTRING, 0, c.addressof(buffer)) != index:
+                return False
+        return send(handle, CB_SETCURSEL, selected, 0) == selected
 
     def write(self, key, text):
         set_text(self.handles[key], text)

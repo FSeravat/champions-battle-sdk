@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataset-studio:test:object-detection:0.1.0",
+  "title": "Test-only object detection on one decoded frame",
+  "$ref": "urn:dataset-studio:annotation:0.1.0",
+  "properties": {
+    "type": {"const": "object-detection"},
+    "type_version": {"const": "0.1.0"},
+    "payload": {
+      "type": "object", "additionalProperties": false, "required": ["class_id"],
+      "properties": {
+        "class_id": {"$ref": "urn:dataset-studio:records:0.1.0#/$defs/id"}
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "0.1.0", "sample_id": "object-a", "revision": 1, "frame_id": "frame-a",
+      "box": [2, 0, 4, 2], "category_id": "unknown", "language": "unknown", "layout_id": "unknown",
+      "review": "verified", "reason": null, "type": "object-detection", "type_version": "0.1.0",
+      "payload": {"class_id": "marker"}
+    }
+  ]
+}

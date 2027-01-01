@@ -12,6 +12,8 @@ from unittest.mock import patch
 from dataset_studio.adapters.local import LocalMedia, LocalStore
 from dataset_studio.domain.project import WorkspaceError
 from dataset_studio.services import workspace
+from dataset_studio.services.annotations import regions, save_region, save_transcription
+from dataset_studio.services.provenance import record
 from dataset_studio.services.workspace import Workspace
 
 HERE = Path(__file__).resolve().parent
@@ -163,6 +165,42 @@ class WorkspaceTests(unittest.TestCase):
             target[key] = value
             with self.subTest(pointer=pointer), self.assertRaises(WorkspaceError):
                 self.projects.save(edited)
+
+    def test_legacy_ocr_edits_preserve_opaque_neighbors(self):
+        self.file.write_bytes(LEGACY)
+        project = self.projects.migrate()
+        snapshot = project["snapshot"]
+        legacy = json.loads(LEGACY)["snapshot"]["annotations"][0]
+        detection = json.loads((HERE / "object-detection-0.1.0.schema.json").read_bytes())["examples"][0]
+        future = dict(legacy, sample_id="future-ocr", type_version="0.2.0",
+                      payload={"text": "opaque", "tokens": [1, None, "例"]})
+        snapshot["annotations"].extend([detection, future])
+        saved = self.projects.save(project)["snapshot"]
+        record(self.projects, saved["project_id"], saved["revision"], "source-a",
+               status="granted", reviewer="test", evidence="synthetic", expires="never",
+               scope=["capture", "retain", "annotate"])
+        mixed = self.projects.open()
+        self.assertEqual(mixed["snapshot"]["annotations"], [legacy, detection, future])
+        self.assertEqual(regions(mixed, "frame-a"), {"label-a": tuple(legacy["box"])})
+
+        before = self.file.read_bytes()
+        for item in (detection, future):
+            key = item["sample_id"]
+            with self.subTest(sample=key):
+                with self.assertRaisesRegex(WorkspaceError, "active OCR"):
+                    save_region(self.projects, mixed, "frame-a", key, None)
+                with self.assertRaisesRegex(WorkspaceError, "active OCR"):
+                    save_transcription(self.projects, mixed, "frame-a", key, text="overwrite",
+                                       notes="", category_id="message", language="mul", layout_id="wide")
+        edited = deepcopy(mixed)
+        edited["snapshot"]["annotations"][-1]["payload"]["tokens"][0] = True
+        with self.assertRaisesRegex(WorkspaceError, "read-only"):
+            self.projects.save(edited)
+        self.assertEqual(self.file.read_bytes(), before)
+
+        save_region(self.projects, mixed, "frame-a", "label-a", (0, 0, 2, 2))
+        moved = dict(legacy, revision=legacy["revision"] + 1, box=[0, 0, 2, 2])
+        self.assertEqual(self.projects.open()["snapshot"]["annotations"], [moved, detection, future])
 
     def test_migration_backup_retry(self):
         self.file.write_bytes(LEGACY)

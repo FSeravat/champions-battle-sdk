@@ -29,7 +29,8 @@ COLUMNS = ("schema_version sample_id revision frame_id left top right bottom "
 def validators():
     schemas = {}
     registry = Registry()  # No network retrieval.
-    for path in sorted((HERE.parent / "schemas").glob("*.schema.json")):
+    contracts = sorted((HERE.parent / "schemas").glob("*.schema.json"))
+    for path in [*contracts, HERE / "object-detection-0.1.0.schema.json"]:
         schema = json.loads(path.read_bytes())
         Draft202012Validator.check_schema(schema)
         registry = registry.with_resource(schema["$id"], Resource.from_contents(schema))
@@ -207,6 +208,28 @@ class ContractTests(unittest.TestCase):
         output = io.StringIO(newline="")
         csv.writer(output, quoting=csv.QUOTE_ALL, lineterminator="\n").writerows(table)
         self.assertEqual(output.getvalue().encode(), data)
+
+    def test_object_detection_extends_only_the_region_contract(self):
+        item = SCHEMAS["object-detection"].schema["examples"][0]
+        validate("object-detection", item)
+        self.workspace["annotations"].append(item)
+        check_workspace(self.workspace)
+        with self.assertRaisesRegex(ValueError, "type"):
+            validate("sample", dict(self.rows[0], annotation=item))
+
+        # The OCR reader can preserve these records but cannot validate their meaning.
+        for change in (dict(type="other"), dict(type_version="0.2.0"), dict(payload={}),
+                       dict(payload={"class_id": ""}), dict(payload={"class_id": "marker", "text": ""})):
+            candidate = dict(item, **change)
+            with self.subTest(change=change):
+                validate("annotation", candidate)
+                with self.assertRaises(ValueError):
+                    validate("object-detection", candidate)
+        with self.assertRaisesRegex(ValueError, "schema_version"):
+            validate("object-detection", dict(item, schema_version="0.2.0"))
+        self.workspace["annotations"][-1] = dict(item, box=[2, 0, 5, 2])
+        with self.assertRaisesRegex(ValueError, "box"):
+            check_workspace(self.workspace)
 
     def test_opaque_types_and_exclusions_stay_local(self):
         pending = self.workspace["annotations"][-1]

@@ -15,6 +15,7 @@ from dataset_studio.services.extraction import Extraction
 from dataset_studio.services.provenance import export_lineage, record
 from dataset_studio.services.selection import FrameSelection
 from dataset_studio.services.splitting import check_split, split
+from dataset_studio.services.statistics import statistics
 from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.videos import Videos
 from dataset_studio.services.workspace import Workspace, unique_keys
@@ -64,8 +65,13 @@ def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
-        if args.action in ("split", "check-split"):
-            if args.action == "split":
+        if args.action in ("stats", "split", "check-split"):
+            if args.action == "stats":
+                report = statistics(workspace, args.project_id, args.revision,
+                                    distribution=args.distribution, min_category=args.min_category,
+                                    min_language=args.min_language, min_layout=args.min_layout,
+                                    min_split=args.min_split)
+            elif args.action == "split":
                 weights = {name: getattr(args, name) for name in SPLITS
                            if getattr(args, name) is not None}
                 report = split(workspace, args.project_id, args.revision, weights,

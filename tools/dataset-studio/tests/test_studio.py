@@ -131,6 +131,16 @@ class StudioSmoke(unittest.TestCase):
         self.assertNotIn("private", result)
         self.assertEqual(json.loads(result)["memberships"], {"label-a": "development"})
         self.assertEqual(self.command(self.python, "project", "check-split", *args, "9"), result)
+        stats = [self.python, "project", "stats", *args, "9", "--min-category", "2",
+                 "--min-language", "0", "--min-layout", "0", "--min-split", "1"]
+        output = self.command(*stats)
+        self.assertEqual(self.command(*stats), output)
+        self.assertNotIn("private", output)
+        report = json.loads(output)
+        self.assertEqual(report["coverage"]["splits"], {"development": 1})
+        self.assertIn(dict(dimension="categories", value="message", count=1, minimum=2),
+                      report["gaps"])
+        self.command(*stats, "--min-split", "-1", expected=1)
 
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"

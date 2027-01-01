@@ -142,6 +142,22 @@ class StudioSmoke(unittest.TestCase):
                       report["gaps"])
         self.command(*stats, "--min-split", "-1", expected=1)
 
+        validate = [self.python, "project", "validate", *args, "9"]
+        failure = self.command(*validate, expected=1)
+        self.assertNotIn("private", failure)
+        self.assertEqual({item["code"] for item in json.loads(failure)["errors"]},
+                         {"missing-image", "unreviewed"})
+        self.assertIn("BLOCKED", self.command(*validate, "--human", expected=1))
+        images = root / "studio-frames"
+        images.mkdir()
+        (images / "image-frame-a.ppm").write_bytes(b"P6\n4 2\n255\n" + bytes(range(24)))
+        path = root / "project.studio.json"
+        project = json.loads(path.read_bytes())
+        project["ocr_reviews"] = [dict(sample_id="label-a", review="verified", revision=3, reason=None)]
+        path.write_text(json.dumps(project), encoding="utf-8")
+        self.assertTrue(json.loads(self.command(*validate))["approved"])
+        self.assertIn("APPROVED", self.command(*validate, "--human"))
+
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"
         self.assertIn("outside", self.command(self.base, "setup", local, expected=2))

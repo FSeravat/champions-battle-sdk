@@ -76,5 +76,6 @@ once to each of `categories`, `languages`, `layouts` and `splits`.
 Keep reports private. They contain IDs and reason codes. Use neutral codes.
 The report omits paths, display labels, text, notes and permission references.
 It reads metadata only. Validation, media integrity and leakage checks are
-separate. Use the [checked split statistics](dataset-studio-splitting.md#assignment-and-regeneration)
+separate. Run [project validate](dataset-studio-validation.md) before export.
+Use the [checked split statistics](dataset-studio-splitting.md#assignment-and-regeneration)
 for the portable manifest.

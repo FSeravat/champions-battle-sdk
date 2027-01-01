@@ -7,6 +7,8 @@ from dataset_studio.services.provenance import check_source
 class Eligibility:
     def __init__(self, project, distribution, day):
         require(distribution in ("local", "redistributable"), "Check the intended distribution.")
+        self.distribution = distribution
+        self.day = day
         purpose = "export" if distribution == "local" else "redistribute"
         snapshot = project["snapshot"]
         self.frames = index(snapshot["frames"], "frame_id")

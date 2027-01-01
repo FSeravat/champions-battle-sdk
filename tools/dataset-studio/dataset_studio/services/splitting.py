@@ -33,11 +33,11 @@ def _eligible(project, eligibility):
     return samples, dict(sorted(gaps.items()))
 
 
-def _generate(project, weights, seed, distribution, exact=(), near=()):
+def _generate(project, weights, seed, eligibility, exact=(), near=()):
+    distribution = eligibility.distribution
     splitting = policy(weights, seed, distribution)
     snapshot = project["snapshot"]
     sources = index(snapshot["sources"], "source_id")
-    eligibility = Eligibility(project, distribution, utc_day())
     frames = eligibility.frames
     previous = project.get("split_plan", {})
     boundaries = previous.get("boundaries", {}).copy()
@@ -79,7 +79,8 @@ def _report(snapshot, plan, gaps):
 def split(workspace, project_id, revision, weights, *, seed, distribution="local",
           exact=(), near=()):
     project = open_revision(workspace, project_id, revision)
-    plan, gaps = _generate(project, weights, seed, distribution, exact, near)
+    eligibility = Eligibility(project, distribution, utc_day())
+    plan, gaps = _generate(project, weights, seed, eligibility, exact, near)
     if project.get("split_plan") != plan:
         project = workspace.save(dict(project, split_plan=plan))
     return _report(project["snapshot"], plan, gaps)
@@ -88,9 +89,14 @@ def split(workspace, project_id, revision, weights, *, seed, distribution="local
 def check_split(workspace, project_id, revision):
     """Recompute eligibility and grouped assignments before consuming a saved plan."""
     project = open_revision(workspace, project_id, revision)
+    distribution = project.get("split_plan", {}).get("distribution", "local")
+    return check_snapshot_split(project, Eligibility(project, distribution, utc_day()))
+
+
+def check_snapshot_split(project, eligibility):
     plan = project.get("split_plan")
     require(plan, "Generate a split first.")
-    expected, gaps = _generate(project, plan["weights"], plan["splitting"]["seed"],
-                               plan["distribution"])
+    require(plan["distribution"] == eligibility.distribution, "Regenerate for the requested distribution.")
+    expected, gaps = _generate(project, plan["weights"], plan["splitting"]["seed"], eligibility)
     require(expected == plan, "Split is inconsistent with current data or permissions. Regenerate.")
     return _report(project["snapshot"], plan, gaps)

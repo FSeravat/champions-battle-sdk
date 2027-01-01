@@ -107,8 +107,10 @@ save. This decision affects the crop independently of frame inclusion.
 
 In **Transcribe**, compare the exact text and metadata with the crop.
 Wait for the saved indicator and choose **Verify saved text** to confirm
-that revision and return to **Boxes**. Verification requires a saved
-pending string without an unresolved reason. An explicitly empty string
+that revision and return to **Boxes**. Verify a saved pending string
+without an unresolved reason. If [validation](dataset-studio-validation.md)
+reports a verified row without a current review event, use the same
+button to confirm it again. An explicitly empty string
 can be verified. Missing text, exclusions and unresolved predictions
 cannot. Enter your own transcription to resolve a suggestion.
 

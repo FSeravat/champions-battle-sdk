@@ -148,8 +148,11 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(self.workspace, json.loads(json.dumps(self.workspace)))
 
     def test_reviewed_lineage_matches_manifest_contract(self):
+        from dataset_studio.adapters.frames import FrameCache
         from dataset_studio.adapters.local import LocalStore
         from dataset_studio.services.provenance import export_lineage, record
+        from dataset_studio.services.splitting import split
+        from dataset_studio.services.validation import validate_dataset
         from dataset_studio.services.workspace import Workspace
 
         with tempfile.TemporaryDirectory() as folder:
@@ -158,6 +161,14 @@ class ContractTests(unittest.TestCase):
             snapshot = project["snapshot"]
             for key in ("sources", "frames", "annotations"):
                 snapshot[key] = self.workspace[key]
+            snapshot["annotations"] = snapshot["annotations"][:2]
+            project["ocr_reviews"] = [
+                {k: row[k] for k in ("sample_id", "revision", "review", "reason")}
+                for row in snapshot["annotations"]]
+            cache = FrameCache(Path(folder))
+            cache.root.mkdir()
+            rgb = bytes(channel for pixel in PIXELS for channel in (pixel,) * 3)
+            (cache.root / "image-frame-a.ppm").write_bytes(b"P6\n4 2\n255\n" + rgb)
             project["paths"]["source-a"] = "private.raw"
             project = workspace.save(project)
             key = snapshot["project_id"]
@@ -168,12 +179,17 @@ class ContractTests(unittest.TestCase):
                 project = record(workspace, key, project["snapshot"]["revision"], "source-a",
                                  status="granted", reviewer="test", evidence="proof", expires="never",
                                  scope=["capture", "retain", "annotate", *labels], labels=labels)
-                revision = project["snapshot"]["revision"]
+                plan = split(workspace, key, project["snapshot"]["revision"], {"development": 1},
+                             seed=42, distribution=distribution)
+                revision = plan["snapshot_revision"]
+                report = validate_dataset(workspace, cache, key, revision, distribution=distribution)
+                self.assertTrue(report["approved"])
                 lineage = export_lineage(workspace, key, revision, ["label-a", "label-b"],
                                          distribution=distribution)
                 self.manifest.update(lineage)
-                self.manifest["validation"]["snapshot_revision"] = revision
+                self.manifest["validation"] = report["validation"]
                 check_export(self.manifest, self.rows)
+                project = workspace.open()
 
     def test_synthetic_packages(self):
         with tempfile.TemporaryDirectory() as folder:

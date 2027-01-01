@@ -63,7 +63,8 @@ Release the mouse to save a changed box and refresh the crop. Edges
 stop at the frame boundary. Each new box gets a separate pending OCR
 sample with unknown taxonomy, null text and reason `untranscribed`.
 Moving or resizing preserves its ID, text and taxonomy, increments its
-revision and returns it to pending. If the frame stops matching the
+revision and returns it to pending unless explicitly excluded for OCR.
+If the frame stops matching the
 current review filter, the browser returns to **All**. On a save error
 the previous boxes remain in place. Reopen after a project conflict.
 
@@ -75,6 +76,40 @@ positions snap to the nearest decoded boundary after removing zoom,
 pan and margins. Zoom in for finer placement. The preview copies those
 pixels from the unmarked frame and scales only the display to fit the
 panel. Zoom, pan and overlays never modify the crop or cached file.
+
+## Transcribe a crop
+
+In **Boxes**, select the region and press **T** or **Transcribe**.
+Compare the crop with the multiline **Exact text** field. Type what you
+see using your keyboard or Windows input method. Preserve spelling, case,
+punctuation, leading and trailing spaces, line breaks and combining marks.
+For example, a single `é` and an `e` followed by U+0301 remain distinct.
+Browser shortcuts are suspended while the form is open.
+
+Choose the [project category, language and layout](dataset-studio-workspace.md#ocr-taxonomy).
+Keep an existing retired choice or select an active one. Use `unknown`
+when metadata is unavailable and `mul` for multiple languages. Record
+context or ambiguous characters in **Private notes**, outside the label.
+
+| Review on save | Result |
+| --- | --- |
+| Pending | A human draft awaiting review. A blank field saves missing text (`null`, reason `untranscribed`) unless you explicitly select the empty-string checkbox. Spaces alone are literal text. |
+| Exclude - ambiguous | More than one reading fits. Describe the alternatives in notes. |
+| Exclude - uncertain | You cannot confirm the transcription. Preserve any draft without guessing. |
+| Exclude - unreadable | The crop cannot be read. Leave text missing if appropriate. |
+
+**Save transcription** saves the sample revision, notes and position together.
+**Discard changes** returns without writing. A failed save keeps the form
+open. Copy your draft before discarding it to reopen a conflicting project.
+Excluded crops remain selectable with their reason visible. Moving a box
+preserves its exclusion. To resume work, explicitly choose **Pending** and
+save. This decision affects the crop independently of frame inclusion.
+
+The [portable annotation](dataset-studio-format.md#tables) stores the
+literal string in `payload.text`. Only verified rows qualify for export.
+This form never verifies text or fills it from machine predictions.
+Any benchmark normalization applies to a separate copy under the scoring
+configuration. It must never overwrite the human transcription.
 
 ## Filter, decide and resume
 

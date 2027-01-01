@@ -6,6 +6,7 @@ from dataset_studio.adapters.preferences import Preferences
 from dataset_studio.desktop import win32 as native
 from dataset_studio.desktop.browser import BrowserControls, browser_layout
 from dataset_studio.desktop.session import Session
+from dataset_studio.desktop.transcription import transcription_layout
 
 JOB_ROWS = 6
 
@@ -48,6 +49,9 @@ def layout():
 
     page = "Browser"
     browser_layout(form, field, button)
+
+    page = "Transcription"
+    transcription_layout(form, field, button)
 
     page = "Progress"
     label("progress-hint", "Use existing IDs to save your position. Clear both fields to start over.", 106)
@@ -142,6 +146,8 @@ class Window(BrowserControls, native.Dialog):
         if not session.poll():
             return
         if previous is not session.project:
+            if self.transcribing:
+                self.show_transcription(False)
             project = session.project
             self.write("title", project.data["name"][:256])
             self.write("location", str(project.folder))
@@ -171,7 +177,9 @@ class Window(BrowserControls, native.Dialog):
                 self.display_preview()
                 self.navigate("Progress")
         # Restore editing focus only if the user hasn't moved away.
-        if native.focus_window() == self.handles[session.page]:
+        if self.transcribing:
+            self.focus("exact")
+        elif native.focus_window() == self.handles[session.page]:
             self.focus("boxes" if self.editing and not session.pending else session.navigate(session.page))
 
     def step(self):
@@ -181,6 +189,9 @@ class Window(BrowserControls, native.Dialog):
             if self.canvas and self.canvas.anchor and native.captured() != self.handles["preview"]:
                 self.cancel_drag()
             self.collect()
+            return True
+        if self.transcribing:
+            self.transcription_command(command)
             return True
         if not isinstance(command, tuple):
             self.cancel_drag()

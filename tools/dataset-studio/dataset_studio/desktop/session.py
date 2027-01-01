@@ -9,7 +9,7 @@ from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalStore
 from dataset_studio.desktop.preview import Bitmap
 from dataset_studio.domain.project import WorkspaceError, require
-from dataset_studio.services.annotations import save_region
+from dataset_studio.services.annotations import save_region, save_transcription
 from dataset_studio.services.browser import Browser, Page, completed
 from dataset_studio.services.provenance import require_use
 from dataset_studio.services.selection import FrameSelection
@@ -57,9 +57,9 @@ class Project:
             saved = workspace.save(updated)
         return Project(self.folder, saved, store.version)
 
-    def edit_region(self, frame_id, sample_id, box):
+    def edit_region(self, operation, frame_id, sample_id, **fields):
         store = LocalStore(self.folder)
-        saved = save_region(Workspace(store), self.data, frame_id, sample_id, box)
+        saved = operation(Workspace(store), self.data, frame_id, sample_id, **fields)
         return Project(self.folder, saved, store.version)
 
 
@@ -197,9 +197,15 @@ class Session:
             self.start("Review", self.project.save, *self.cursor, choice=choice, reason=reason)
 
     def edit_region(self, sample_id, box):
+        self.change_region(save_region, sample_id, box=box)
+
+    def transcribe(self, sample_id, **fields):
+        self.change_region(save_transcription, sample_id, **fields)
+
+    def change_region(self, operation, sample_id, **fields):
         if self.view and self.view.bitmap:
-            self.start("Region", self.project.edit_region, self.view.page.current["frame_id"],
-                       sample_id, box)
+            self.start("Region", self.project.edit_region, operation,
+                       self.view.page.current["frame_id"], sample_id, **fields)
 
     def reset(self):
         if self.project is not None and self.pending is None:

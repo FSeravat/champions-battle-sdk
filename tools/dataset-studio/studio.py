@@ -77,7 +77,7 @@ def main():
     for action in ("create", "open", "duplicate", "migrate", "save-progress",
                    "probe", "import", "relocate", "extract", "frames", "inspect-frame",
                    "taxonomy", "review-frames", "select-frame", "review-source", "check-export",
-                   "split", "check-split"):
+                   "split", "check-split", "stats"):
         command = actions.add_parser(action)
         command.add_argument("directory", type=Path)
         if action == "create":
@@ -86,13 +86,18 @@ def main():
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
-        elif action in ("split", "check-split"):
+        elif action in ("split", "check-split", "stats"):
             command.add_argument("project_id")
             command.add_argument("revision", type=int)
-            if action == "split":
-                command.add_argument("--seed", type=int, required=True)
+            if action in ("stats", "split"):
                 command.add_argument("--distribution", choices=("local", "redistributable"),
                                      default="local")
+            if action == "stats":
+                for dimension in ("category", "language", "layout", "split"):
+                    command.add_argument("--min-" + dimension, type=int, default=1, metavar="COUNT",
+                                         help="Minimum ready crops per value (default 1, 0 disables)")
+            if action == "split":
+                command.add_argument("--seed", type=int, required=True)
                 for name in ("development", "validation", "holdout", "training"):
                     command.add_argument("--" + name, type=int, metavar="WEIGHT")
                 for kind in ("exact", "near"):

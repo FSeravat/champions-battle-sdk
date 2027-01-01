@@ -2,10 +2,11 @@
 
 from collections import Counter, defaultdict
 
-from dataset_studio.domain.project import WorkspaceError, index, require, supported_ocr
+from dataset_studio.domain.project import index, require
 from dataset_studio.domain.provenance import utc_day
 from dataset_studio.domain.splitting import allocate, components, policy
-from dataset_studio.services.provenance import check_source, open_revision
+from dataset_studio.services.eligibility import Eligibility
+from dataset_studio.services.provenance import open_revision
 
 
 def _links(previous, frames, exact, near):
@@ -19,31 +20,16 @@ def _links(previous, frames, exact, near):
     return [list(link) for link in sorted(links)]
 
 
-def _eligible(project, sources, frames, distribution):
-    purpose = "export" if distribution == "local" else "redistribute"
-    day = utc_day()
-    denied = set()
-    for key, source in sources.items():
-        try:
-            check_source(project, source, purpose, day)
-        except WorkspaceError:
-            denied.add(key)
-    choices = {d["frame_id"]: d["choice"] for d in project.get("frame_decisions", [])}
+def _eligible(project, eligibility):
     samples = defaultdict(list)
     gaps = Counter()
     for item in project["snapshot"]["annotations"]:
-        frame = frames[item["frame_id"]]
-        key = frame["source_id"]
-        if not supported_ocr(item):
-            gaps["unsupported"] += 1
-        elif item["review"] != "verified":
-            gaps[item["review"]] += 1
-        elif choices.get(frame["frame_id"]) == "exclude":
-            gaps["excluded_frame"] += 1
-        elif key in denied:
-            gaps["permission"] += 1
+        state = eligibility.readiness(item)
+        if state == "ready":
+            frame = eligibility.frames[item["frame_id"]]
+            samples[frame["source_id"]].append(item["sample_id"])
         else:
-            samples[key].append(item["sample_id"])
+            gaps[state] += 1
     return samples, dict(sorted(gaps.items()))
 
 
@@ -51,11 +37,12 @@ def _generate(project, weights, seed, distribution, exact=(), near=()):
     splitting = policy(weights, seed, distribution)
     snapshot = project["snapshot"]
     sources = index(snapshot["sources"], "source_id")
-    frames = index(snapshot["frames"], "frame_id")
+    eligibility = Eligibility(project, distribution, utc_day())
+    frames = eligibility.frames
     previous = project.get("split_plan", {})
     boundaries = previous.get("boundaries", {}).copy()
     links = _links(previous, frames, exact, near)
-    eligible, gaps = _eligible(project, sources, frames, distribution)
+    eligible, gaps = _eligible(project, eligibility)
     groups = []
     for keys in components(sources, frames, links).values():
         samples = [sample for key in keys for sample in eligible.get(key, ())]

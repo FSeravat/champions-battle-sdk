@@ -105,7 +105,8 @@ after moving the entire directory. No workspace or source recording is needed.
 For [FCT-29](https://linear.app/felipe-tavares-consulting/issue/FCT-29)
 and [FCT-270](https://linear.app/felipe-tavares-consulting/issue/FCT-270),
 provide the authorized package and its external retrieval key through
-controlled storage. Select only `holdout` rows for the held-out comparison.
+controlled storage. Use the [standalone benchmark reader](ocr-benchmark-inputs.md)
+to select only `holdout` rows for the held-out comparison.
 Keep them out of training and tuning. Pin split, scoring configuration
 and model identity beside results. The synthetic example demonstrates
 interchange only. Representative collection, benchmark execution and

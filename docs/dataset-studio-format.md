@@ -11,7 +11,8 @@ the schemas, package layout, compatibility and migration rules under
 
 See [local projects](dataset-studio-workspace.md) for private storage and
 recovery. Use the [export service](dataset-studio-export.md) to publish
-a reviewed snapshot. The standalone benchmark reader remains separate work.
+a reviewed snapshot. Use the [standalone benchmark reader](ocr-benchmark-inputs.md)
+to verify a pinned export and select a split.
 The synthetic packages below test interchange only. They provide no
 accuracy or permission evidence.
 

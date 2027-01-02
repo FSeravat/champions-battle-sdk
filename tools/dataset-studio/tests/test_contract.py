@@ -150,7 +150,9 @@ class ContractTests(unittest.TestCase):
     def test_reviewed_lineage_matches_manifest_contract(self):
         from dataset_studio.adapters.frames import FrameCache
         from dataset_studio.adapters.local import LocalStore
-        from dataset_studio.services.provenance import export_lineage, record
+        from dataset_studio.adapters.package import LocalPackage
+        from dataset_studio.services.export import export_dataset
+        from dataset_studio.services.provenance import record
         from dataset_studio.services.splitting import split
         from dataset_studio.services.validation import validate_dataset
         from dataset_studio.services.workspace import Workspace
@@ -184,11 +186,16 @@ class ContractTests(unittest.TestCase):
                 revision = plan["snapshot_revision"]
                 report = validate_dataset(workspace, cache, key, revision, distribution=distribution)
                 self.assertTrue(report["approved"])
-                lineage = export_lineage(workspace, key, revision, ["label-a", "label-b"],
-                                         distribution=distribution)
-                self.manifest.update(lineage)
-                self.manifest["validation"] = report["validation"]
-                check_export(self.manifest, self.rows)
+                target = Path(folder) / distribution
+                receipt = export_dataset(workspace, cache, LocalPackage(target), report,
+                                         dataset_id="synthetic-ocr", revision=revision)
+                check_digest(target / "manifest.json", receipt["manifest_sha256"])
+                manifest = json.loads((target / "manifest.json").read_bytes())
+                rows = [json.loads(line) for line in (target / "samples.jsonl").read_bytes().splitlines()]
+                check_export(manifest, rows)
+                self.assertEqual(manifest["distribution"], distribution)
+                with (target / "samples.csv").open(encoding="utf-8", newline="") as stream:
+                    self.assertEqual(list(csv.reader(stream)), [COLUMNS, *map(csv_fields, rows)])
                 project = workspace.open()
 
     def test_synthetic_packages(self):

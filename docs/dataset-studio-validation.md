@@ -108,5 +108,7 @@ Approval describes the inputs read during this run. The cache is mutable
 and has no independent reference digest for first-time validation. Revalidate
 and compare the project ID, revision, distribution, policy, date and input
 digest before consuming the result. Recheck permissions and actual bytes at
-export. See the [synthetic regressions](../tools/dataset-studio/tests/test_validation.py)
+export. Pass the complete approved report to the
+[export service](dataset-studio-export.md). See the
+[synthetic regressions](../tools/dataset-studio/tests/test_validation.py)
 for rejection, redaction and boundary cases.

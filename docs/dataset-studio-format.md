@@ -10,7 +10,8 @@ the schemas, package layout, compatibility and migration rules under
 [ADR 014](014-dataset-studio.md).
 
 See [local projects](dataset-studio-workspace.md) for private storage and
-recovery. The benchmark reader and export service remain separate work.
+recovery. Use the [export service](dataset-studio-export.md) to publish
+a reviewed snapshot. The standalone benchmark reader remains separate work.
 The synthetic packages below test interchange only. They provide no
 accuracy or permission evidence.
 
@@ -208,5 +209,6 @@ The final command creates local and redistributable example directories
 under a fresh temporary path. The tests generate the same files in temporary
 storage, check schemas, [negative cases](../tools/dataset-studio/tests/invalid.json),
 table fidelity, hashes and selected cross-record invariants. Synthetic pixels
-stand in for crops. Production validation, media decoding,
-rights verification and the standalone benchmark reader are separate work.
+stand in for crops. See [validation](dataset-studio-validation.md) and the
+[export example](dataset-studio-export.md#synthetic-example) for checks
+using the current Studio services.

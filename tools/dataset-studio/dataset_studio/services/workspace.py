@@ -1,6 +1,6 @@
 """Shared project operations. No paths or media access without an explicit adapter."""
 
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, contextmanager
 import json
 from typing import Protocol
 from uuid import uuid4
@@ -88,13 +88,19 @@ class Workspace:
                                  paths={}, **initial_state(snapshot)))
 
     def open(self):
+        with self.locked_snapshot() as project:
+            return project
+
+    @contextmanager
+    def locked_snapshot(self):
+        """Keep Studio writers out during the final check and publication."""
         with self.store.locked():
             project = decode(self.store.read(MAX_BYTES))
-        # Never assume ownership of a worker from another session.
-        for job in project["jobs"].values():
-            if job["status"] == "running":
-                job["status"] = "interrupted"
-        return project
+            # Never assume ownership of a worker from another session.
+            for job in project["jobs"].values():
+                if job["status"] == "running":
+                    job["status"] = "interrupted"
+            yield project
 
     def save(self, project):
         """The supplied project ID and revision are preconditions. Return the next revision."""

@@ -71,9 +71,13 @@ def check_source(project, source, purpose, day):
 
 def export_lineage(workspace, project_id, revision, sample_ids, *, distribution):
     """Return only authorized 0.1.0 lineage, or raise without returning partial results."""
+    project = open_revision(workspace, project_id, revision)
+    return snapshot_lineage(project, sample_ids, distribution, utc_day())
+
+
+def snapshot_lineage(project, sample_ids, distribution, day):
     require(distribution in ("local", "redistributable"), "Check the intended distribution.")
     require(isinstance(sample_ids, (list, tuple)) and sample_ids, "Select samples for validation.")
-    project = open_revision(workspace, project_id, revision)
     snapshot = project["snapshot"]
     samples = index(snapshot["annotations"], "sample_id")
     frames = index(snapshot["frames"], "frame_id")
@@ -84,7 +88,6 @@ def export_lineage(workspace, project_id, revision, sample_ids, *, distribution)
         require(key in samples, "Unknown sample. Check the selected revision.")
         frame_id = samples[key]["frame_id"]
         selected[frame_id] = frames[frame_id]
-    day = utc_day()
     purpose = "export" if distribution == "local" else "redistribute"
     lineage = []
     for key in sorted({frame["source_id"] for frame in selected.values()}):
@@ -95,5 +98,5 @@ def export_lineage(workspace, project_id, revision, sample_ids, *, distribution)
         labels = project["permissions"][key][-1]["review"]["labels"]
         scope = [code for code in rights["scope"] if code not in LABEL_SCOPES or code in labels]
         lineage.append(dict(source, authorization=dict(rights, scope=scope)))
-    return dict(snapshot_revision=revision, distribution=distribution, sources=lineage,
+    return dict(snapshot_revision=snapshot["revision"], distribution=distribution, sources=lineage,
                 frames=[selected[key] for key in sorted(selected)])

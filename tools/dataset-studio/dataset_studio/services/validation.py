@@ -16,6 +16,7 @@ from dataset_studio.services.workspace import encode
 
 POLICY = "reviewed-ocr"
 VERSION = "0.1.0"
+STALE = "Missing, failed or stale approval. Validate the current dataset again."
 FIXES = {
     "invalid-metadata": "Check schema versions, IDs, references and configured taxonomy or restore a backup.",
     "duplicate-id": "Restore one current record per ID.",
@@ -101,10 +102,11 @@ def crop(rgb, stride, box):
     return b"".join(view[y * stride + left * 3:y * stride + right * 3] for y in range(top, bottom))
 
 
-def inspect_pixels(images, frames, rows, memberships, findings, digest):
+def inspect_pixels(images, frames, rows, memberships, findings, digest, fingerprints, check):
     duplicates = Duplicates()
     states = {frame["frame_id"]: state for frame, _, state in images.assets(frames)}
     for frame in frames:
+        check()
         key = frame["frame_id"]
         state = states.get(key, "missing")
         width, height = frame["width"], frame["height"]
@@ -123,8 +125,11 @@ def inspect_pixels(images, frames, rows, memberships, findings, digest):
             continue
         split = memberships[samples[0]["sample_id"]]
         fingerprint = duplicates.inspect("frame", key, split, rgb, width, height, findings)
+        if fingerprints is not None:
+            fingerprints[key] = fingerprint
         digest.update(bytes.fromhex(fingerprint))
         for sample in samples:
+            check()
             sample_id = sample["sample_id"]
             left, top, right, bottom = sample["box"]
             full = sample["box"] == [0, 0, width, height]
@@ -174,13 +179,16 @@ def candidates(project, eligibility, findings):
     return frames, rows
 
 
+def _new_report(distribution):
+    require(distribution in ("local", "redistributable"), "Check the intended distribution.")
+    return dict(report_version=1, policy=POLICY, version=VERSION, checked_on=utc_day(),
+                distribution=distribution, approved=False, errors=[], warnings=[],
+                warning_policy="advisory", visual_distance=DEFAULT_DISTANCE)
+
+
 def validate_dataset(workspace, images, project_id, revision, *, distribution="local",
                      min_category=1, min_language=1, min_layout=1, min_split=1):
-    require(distribution in ("local", "redistributable"), "Check the intended distribution.")
-    day = utc_day()
-    report = dict(report_version=1, policy=POLICY, version=VERSION, checked_on=day,
-                  distribution=distribution, approved=False, errors=[], warnings=[],
-                  warning_policy="advisory", visual_distance=DEFAULT_DISTANCE)
+    report = _new_report(distribution)
     try:
         project = workspace.open()
     except RecordError as error:
@@ -191,6 +199,28 @@ def validate_dataset(workspace, images, project_id, revision, *, distribution="l
         report["errors"].append(finding("invalid-metadata", "project"))
         return report
 
+    return _validate_snapshot(project, images, project_id, revision, report,
+                              min_category, min_language, min_layout, min_split)
+
+
+def revalidate(project, images, approval, check):
+    """Bind the exact report to a fresh snapshot and keep frame hashes for the encoder."""
+    require(isinstance(approval, dict) and approval.get("approved") is True and
+            isinstance(approval.get("minimums"), dict), STALE)
+    limits = approval["minimums"]
+    fingerprints = {}
+    report = _new_report(approval.get("distribution"))
+    fresh = _validate_snapshot(project, images, approval.get("project_id"),
+                               approval.get("snapshot_revision"), report,
+                               limits.get("categories"), limits.get("languages"),
+                               limits.get("layouts"), limits.get("splits"), fingerprints, check)
+    require(fresh["approved"] and fresh == approval, STALE)
+    return fresh, fingerprints
+
+
+def _validate_snapshot(project, images, project_id, revision, report, min_category, min_language,
+                       min_layout, min_split, fingerprints=None, check=lambda: None):
+    day, distribution = report["checked_on"], report["distribution"]
     snapshot = project["snapshot"]
     require(type(revision) is int and (project_id, revision) ==
             (snapshot["project_id"], snapshot["revision"]), "Project conflict. Reopen before continuing.")
@@ -217,7 +247,8 @@ def validate_dataset(workspace, images, project_id, revision, *, distribution="l
 
     digest = sha256(encode(project))
     digest.update(encode(report))
-    inspect_pixels(images, frames, rows, plan["memberships"] if plan else {}, findings, digest)
+    inspect_pixels(images, frames, rows, plan["memberships"] if plan else {}, findings, digest,
+                   fingerprints, check)
     for gap in stats["gaps"]:
         findings.append(finding("coverage-gap", gap["dimension"], gap["value"],
                                 count=gap["count"], minimum=gap["minimum"]))

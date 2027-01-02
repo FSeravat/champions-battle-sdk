@@ -20,7 +20,7 @@ from dataset_studio.services.validation import validate_dataset
 from dataset_studio.services.workspace import Workspace
 
 
-def example(root):
+def annotated(root):
     workspace = Workspace(LocalStore(root))
     cache = FrameCache(root)
     cache.root.mkdir()
@@ -50,7 +50,13 @@ def example(root):
                          labels=["export", "evaluate"], expires="never")
     for item in (first, last, second):
         project = verify(workspace, project, item["frame_id"], item["sample_id"])
-    plan = split(workspace, key, project["snapshot"]["revision"],
+    return workspace, cache, project["snapshot"]
+
+
+def example(root):
+    workspace, cache, snapshot = annotated(root)
+    key = snapshot["project_id"]
+    plan = split(workspace, key, snapshot["revision"],
                  {"development": 1, "holdout": 1}, seed=42)
     report = validate_dataset(workspace, cache, key, plan["snapshot_revision"], min_split=2)
     return workspace, cache, report

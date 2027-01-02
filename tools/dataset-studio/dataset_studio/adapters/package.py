@@ -13,6 +13,7 @@ from dataset_studio.domain.project import WorkspaceError, integer, relative_path
 UNSAFE = "Choose a new package in an existing local directory outside Git, without links."
 DAMAGED = "Staged package failed verification. Check storage and retry."
 IO_ERROR = "Cannot publish dataset. Check destination, free space and permissions."
+DEFAULT_QUOTA = 8 * 1024**3
 
 
 def check_destination(target):
@@ -36,7 +37,7 @@ def check_destination(target):
 
 
 class LocalPackage:
-    def __init__(self, target, *, quota=8 * 1024**3):
+    def __init__(self, target, *, quota=DEFAULT_QUOTA):
         self.target = Path(target)
         integer(quota, 1)
         self.quota = quota

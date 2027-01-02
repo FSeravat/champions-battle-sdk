@@ -1,6 +1,8 @@
 # Dataset Studio development
 
 Studio is an independent, offline development tool. Use the
+[headless workflow](../../docs/dataset-studio-cli.md) for an offline
+PowerShell sequence from reviewed workspace to approved package. Use the
 [Windows desktop](../../docs/dataset-studio-workspace.md#desktop-session)
 to manage local projects and resume progress. Use the headless
 [project commands](../../docs/dataset-studio-workspace.md) to create, open,
@@ -25,7 +27,7 @@ Use [project split](../../docs/dataset-studio-splitting.md) to partition
 verified samples by source and recheck saved holdout boundaries.
 Run [project validate](../../docs/dataset-studio-validation.md) to check
 export eligibility, inspect blocking errors and review coverage warnings.
-Use the [export service](../../docs/dataset-studio-export.md) to publish
+Use [project export](../../docs/dataset-studio-export.md) to publish
 a versioned OCR package or generate a synthetic holdout example.
 Open the [desktop browser](../../docs/dataset-studio-browser.md) with
 Alt+B to inspect cached frames, change inclusion and resume a review.

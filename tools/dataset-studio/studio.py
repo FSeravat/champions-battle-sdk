@@ -13,6 +13,29 @@ ROOT = Path(__file__).resolve().parent
 CHECKOUT = ROOT.parents[1]
 LOCK = ROOT / "dependencies.lock.json"
 RECEIPT = "studio-environment.json"
+PROJECT_ACTIONS = {
+    "create": "Create a local workspace.",
+    "open": "Report the current project ID, revision and progress.",
+    "duplicate": "Copy the workspace to another directory.",
+    "migrate": "Upgrade a legacy workspace.",
+    "save-progress": "Save the current frame and optional sample.",
+    "probe": "Inspect local video headers without registration.",
+    "import": "Register authorized local videos and return source IDs.",
+    "relocate": "Update the path of a registered source.",
+    "extract": "Extract or resume MP4 frames with the verified external decoder.",
+    "frames": "List frames and cache state.",
+    "inspect-frame": "Show frame details and extraction settings.",
+    "taxonomy": "Inspect or edit OCR categories, languages and layouts.",
+    "review-frames": "Inspect quality and duplicate signals.",
+    "select-frame": "Record a frame selection decision.",
+    "review-source": "Record a source permission review.",
+    "check-export": "Check source and label grants for selected samples.",
+    "stats": "Report OCR readiness, coverage and advisory gaps.",
+    "split": "Save a deterministic plan using one or more positive split weights.",
+    "check-split": "Recompute and check the saved assignments.",
+    "validate": "Check approval and print the report required by export.",
+    "export": "Read the approved validate JSON from stdin and publish a new OCR package.",
+}
 
 
 def digest(path):
@@ -73,25 +96,29 @@ def main():
     commands.add_parser("launch", help="Open the Windows desktop").add_argument(
         "--smoke", action="store_true", help="Initialize a hidden window and exit")
     project = commands.add_parser("project", help="Manage local editing projects")
-    actions = project.add_subparsers(dest="action", required=True)
-    for action in ("create", "open", "duplicate", "migrate", "save-progress",
-                   "probe", "import", "relocate", "extract", "frames", "inspect-frame",
-                   "taxonomy", "review-frames", "select-frame", "review-source", "check-export",
-                   "split", "check-split", "stats", "validate"):
-        command = actions.add_parser(action)
-        command.add_argument("directory", type=Path)
+    actions = project.add_subparsers(dest="action", required=True, metavar="ACTION")
+    for action, description in PROJECT_ACTIONS.items():
+        command = actions.add_parser(action, help=description, description=description)
+        command.add_argument("directory", type=Path, help="Absolute local workspace directory")
         if action == "create":
             command.add_argument("name")
         elif action == "duplicate":
             command.add_argument("destination", type=Path)
         elif action == "open":
             command.add_argument("--media-root", type=Path)
-        elif action in ("split", "check-split", "stats", "validate"):
-            command.add_argument("project_id")
-            command.add_argument("revision", type=int)
-            if action in ("stats", "split", "validate"):
+        elif action in ("split", "check-split", "stats", "validate", "export"):
+            command.add_argument("project_id", help="Expected ID from project open")
+            command.add_argument("revision", type=int, help="Current workspace snapshot revision")
+            if action != "check-split":
                 command.add_argument("--distribution", choices=("local", "redistributable"),
-                                     default="local")
+                                     default="local", help="Intended use (default local)")
+            if action == "export":
+                command.add_argument("destination", type=Path, help="New absolute directory outside Git")
+                command.add_argument("--dataset-id", required=True, help="Opaque dataset identifier")
+                command.add_argument("--dataset-revision", type=int, required=True,
+                                     help="Positive package revision, independent of the workspace")
+                command.add_argument("--quota-bytes", type=int,
+                                     help="Positive staging limit in bytes (default 8 GiB)")
             if action == "validate":
                 command.add_argument("--human", action="store_true", help="Print readable findings")
             if action in ("stats", "validate"):
@@ -99,12 +126,14 @@ def main():
                     command.add_argument("--min-" + dimension, type=int, default=1, metavar="COUNT",
                                          help="Minimum ready crops per value (default 1, 0 disables)")
             if action == "split":
-                command.add_argument("--seed", type=int, required=True)
+                command.add_argument("--seed", type=int, required=True, help="Nonnegative replay seed")
                 for name in ("development", "validation", "holdout", "training"):
-                    command.add_argument("--" + name, type=int, metavar="WEIGHT")
+                    command.add_argument("--" + name, type=int, metavar="WEIGHT",
+                                         help="Positive target weight (omitted sets unused)")
                 for kind in ("exact", "near"):
                     command.add_argument("--" + kind, nargs=2, action="append", default=[],
-                                         metavar=("FRAME", "FRAME"))
+                                         metavar=("FRAME", "FRAME"),
+                                         help="Persist a confirmed duplicate link (repeatable)")
         elif action in ("review-source", "check-export"):
             command.add_argument("project_id")
             command.add_argument("revision", type=int)
@@ -152,26 +181,27 @@ def main():
             command.add_argument("choice", choices=("include", "exclude", "reset"))
             command.add_argument("reason")
         elif action == "extract":
-            command.add_argument("source_id")
-            command.add_argument("job_id")
-            command.add_argument("--media-root", type=Path, required=True)
-            command.add_argument("--ffmpeg", type=Path, required=True)
-            command.add_argument("--quota-bytes", type=int, required=True)
+            command.add_argument("source_id", help="Registered MP4 source ID")
+            command.add_argument("job_id", help="Reuse with identical sampling to resume")
+            command.add_argument("--media-root", type=Path, required=True, help="Absolute media root")
+            command.add_argument("--ffmpeg", type=Path, required=True, help="Absolute approved executable")
+            command.add_argument("--quota-bytes", type=int, required=True, help="Nonnegative cache limit")
             sampling = command.add_mutually_exclusive_group(required=True)
-            sampling.add_argument("--interval-ms", type=int)
-            sampling.add_argument("--timestamps-ms", type=int, nargs="+")
+            sampling.add_argument("--interval-ms", type=int, help="Positive interval from time zero")
+            sampling.add_argument("--timestamps-ms", type=int, nargs="+",
+                                  help="1 to 4096 nonnegative timestamps in milliseconds")
         elif action in ("probe", "import", "relocate"):
-            command.add_argument("--media-root", type=Path, required=True)
+            command.add_argument("--media-root", type=Path, required=True, help="Absolute media root")
             if action == "relocate":
                 command.add_argument("source_id")
                 command.add_argument("path")
             else:
-                command.add_argument("paths", nargs="+")
+                command.add_argument("paths", nargs="+", help="Relative paths under the media root")
             if action == "import":
                 command.add_argument("--origin", choices=("recording", "synthetic"), required=True)
-                command.add_argument("--created", required=True)
-                command.add_argument("--retain-decision", required=True)
-                command.add_argument("--expires", required=True)
+                command.add_argument("--created", required=True, help="Creation date YYYY-MM-DD")
+                command.add_argument("--retain-decision", required=True, help="Existing retention grant ID")
+                command.add_argument("--expires", required=True, help="Future YYYY-MM-DD or never")
         elif action == "save-progress":
             command.add_argument("project_id")
             command.add_argument("revision", type=int)
@@ -211,4 +241,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("Cancelled.", file=sys.stderr)
+        sys.exit(130)

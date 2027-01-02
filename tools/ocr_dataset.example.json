@@ -1,0 +1,9 @@
+{
+  "benchmark_version": 1,
+  "dataset_id": "synthetic-ocr",
+  "revision": 1,
+  "manifest_sha256": "f7c967979592e8d375cb6ca7dba9c7c552ddd7ea3314020f94eccc4483328f1a",
+  "split": "development",
+  "normalization": "NFC",
+  "unicode_version": "15.1.0"
+}

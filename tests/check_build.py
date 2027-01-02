@@ -66,6 +66,10 @@ with tempfile.TemporaryDirectory() as directory:
         run(*configure(".", build, *options))
         run("cmake", "--build", build, "--config", "Release")
         run("cmake", "--install", build, "--config", "Release", "--prefix", prefix)
+        for path in prefix.rglob("*"):
+            if path.suffix in {".py", ".pyc"} or path.name.startswith(
+                    ("dataset-studio", "dataset_studio", "ocr_dataset")):
+                raise RuntimeError("Developer tooling installed with the SDK")
         if list(prefix.rglob("*.hpp")) != [prefix / "include/champions/build.hpp"]:
             raise RuntimeError("Unexpected installed headers")
         config = next(prefix.rglob("ChampionsBattleSDKConfig.cmake"))

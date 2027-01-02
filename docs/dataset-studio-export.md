@@ -5,6 +5,8 @@ The [service](../tools/dataset-studio/dataset_studio/services/export.py)
 runs offline on the calling thread. It needs a saved [split](dataset-studio-splitting.md)
 and the complete private [validation report](dataset-studio-validation.md).
 Keep that report outside the package.
+For the [headless workflow](dataset-studio-cli.md), pipe the unmodified
+JSON from `project validate` to `project export`.
 
 ## Synthetic example
 

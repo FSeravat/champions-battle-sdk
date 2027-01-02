@@ -1,5 +1,6 @@
 """Headless entry point. Keep desktop dependencies out of this module."""
 
+from contextlib import contextmanager
 import json
 import signal
 import sys
@@ -8,9 +9,11 @@ from dataset_studio.adapters.headers import HeaderProbe
 from dataset_studio.adapters.ffmpeg import FFmpeg
 from dataset_studio.adapters.frames import FrameCache
 from dataset_studio.adapters.local import LocalMedia, LocalStore
-from dataset_studio.domain.project import WorkspaceError, fields, require
+from dataset_studio.adapters.package import DEFAULT_QUOTA, LocalPackage
+from dataset_studio.domain.project import WorkspaceError, fields, identifier, require
 from dataset_studio.domain.splitting import SPLITS
 from dataset_studio.services.catalog import FrameCatalog
+from dataset_studio.services.export import export_dataset
 from dataset_studio.services.extraction import Extraction
 from dataset_studio.services.provenance import export_lineage, record
 from dataset_studio.services.selection import FrameSelection
@@ -19,7 +22,7 @@ from dataset_studio.services.statistics import statistics
 from dataset_studio.services.taxonomy import configure
 from dataset_studio.services.validation import human_report, validate_dataset
 from dataset_studio.services.videos import Videos
-from dataset_studio.services.workspace import Workspace, unique_keys
+from dataset_studio.services.workspace import MAX_BYTES, Workspace, unique_keys
 
 
 def private_references():
@@ -34,15 +37,62 @@ def private_references():
         raise WorkspaceError("Supply reviewer and evidence references as one JSON line.") from None
 
 
-def extract(workspace, args):
-    worker = Extraction(workspace, LocalMedia(args.media_root), FFmpeg(args.ffmpeg),
-                        FrameCache(args.directory))
+@contextmanager
+def cancellation():
+    """Defer Ctrl+C to service checkpoints so jobs and staging can be cleaned up."""
     stopped = False
-    last_percent = -1
 
     def cancel(*_):
         nonlocal stopped
         stopped = True
+
+    previous = signal.signal(signal.SIGINT, cancel)
+    try:
+        yield lambda: stopped
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+def read_approval(args):
+    try:
+        require(not sys.stdin.isatty())
+        data = sys.stdin.buffer.read(MAX_BYTES + 1)
+        require(len(data) <= MAX_BYTES)
+        report = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+        require(isinstance(report, dict) and report.get("approved") is True)
+    except (WorkspaceError, ValueError, OSError, RecursionError):
+        raise WorkspaceError("Pipe one approved validation JSON report (up to 16 MiB) to stdin.") from None
+    require((report.get("project_id"), report.get("snapshot_revision"), report.get("distribution"))
+            == (args.project_id, args.revision, args.distribution),
+            "Validate the requested project revision and distribution again.")
+    return report
+
+
+def export(workspace, args):
+    quota = DEFAULT_QUOTA if args.quota_bytes is None else args.quota_bytes
+    require(quota > 0 and args.dataset_revision > 0,
+            "Use a positive export quota and dataset revision.")
+    try:
+        identifier(args.dataset_id)
+    except WorkspaceError:
+        raise WorkspaceError("Use a dataset ID matching [a-z][a-z0-9_-]{0,63}.") from None
+    report = read_approval(args)
+    with cancellation() as cancelled:
+        try:
+            return export_dataset(workspace, FrameCache(args.directory),
+                                  LocalPackage(args.destination, quota=quota), report,
+                                  dataset_id=args.dataset_id, revision=args.dataset_revision,
+                                  cancelled=cancelled)
+        except WorkspaceError:
+            if cancelled():
+                raise KeyboardInterrupt from None
+            raise
+
+
+def extract(workspace, args):
+    worker = Extraction(workspace, LocalMedia(args.media_root), FFmpeg(args.ffmpeg),
+                        FrameCache(args.directory))
+    last_percent = -1
 
     def report(event):
         nonlocal last_percent
@@ -53,19 +103,19 @@ def extract(workspace, args):
             last_percent = percent
         print(json.dumps(event), file=sys.stderr, flush=True)
 
-    previous = signal.signal(signal.SIGINT, cancel)
-    try:
+    with cancellation() as cancelled:
         return worker.run(args.source_id, args.job_id, quota=args.quota_bytes,
                           interval_ms=args.interval_ms, timestamps_ms=args.timestamps_ms,
-                          progress=report, cancelled=lambda: stopped)
-    finally:
-        signal.signal(signal.SIGINT, previous)
+                          progress=report, cancelled=cancelled)
 
 
 def main(args):
     try:
         workspace = Workspace(LocalStore(args.directory))
         results = None
+        if args.action == "export":
+            print(json.dumps(export(workspace, args), sort_keys=True))
+            return 0
         if args.action in ("stats", "validate", "split", "check-split"):
             if args.action in ("stats", "validate"):
                 options = dict(distribution=args.distribution, min_category=args.min_category,
@@ -161,6 +211,8 @@ def main(args):
         if results is not None:
             report["results"] = results
         print(json.dumps(report))
+        if args.action == "extract" and result["status"] == "cancelled":
+            return 130
         if results and any(item["status"] not in ("probed", "imported", "duplicate", "completed")
                            for item in results):
             return 1

@@ -3,19 +3,30 @@
 import json
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
 
 import studio
-from test_videos import movie
+from dataset_studio.adapters.package import LocalPackage
+from dataset_studio.services.export import export_dataset
+from dataset_studio.services.splitting import split
+from dataset_studio.services.validation import validate_dataset
+from example_export import annotated, example
+from test_videos import box, movie
 
 # Install the hook before the entry point imports anything. A package installer
 # or external downloader must not be needed even for first-time setup.
 OFFLINE = """
-import runpy, sys
+import runpy, signal, sys
+interrupt_on = sys.argv.pop(1)
 def deny(event, args):
+    global interrupt_on
+    if interrupt_on and event == "open" and str(args[0]).endswith(interrupt_on):
+        interrupt_on = ""
+        signal.raise_signal(signal.SIGINT)
     if event.startswith("socket.") or event in ("subprocess.Popen", "os.system"):
         raise AssertionError(event)
     if event == "import" and "project" in sys.argv and args[0].startswith("dataset_studio.desktop"):
@@ -41,11 +52,16 @@ class StudioSmoke(unittest.TestCase):
         self.env = root / "local environment"
         self.python = self.env / "Scripts/python.exe"
 
-    def command(self, python, *args, expected=0, stdin=None):
+    def invoke(self, python, *args, expected=0, stdin=None, interrupt_on=""):
         result = subprocess.run(
-            [python, "-I", "-B", "-c", OFFLINE, self.tool / "studio.py", *args],
+            [python, "-I", "-B", "-c", OFFLINE, interrupt_on, self.tool / "studio.py", *args],
             cwd=self.checkout, capture_output=True, text=True, input=stdin, timeout=30)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        return result
+
+    def command(self, *args, **kwargs):
+        result = self.invoke(*args, **kwargs)
         return result.stdout + result.stderr
 
     def test_offline_setup_and_launch(self):
@@ -157,6 +173,135 @@ class StudioSmoke(unittest.TestCase):
         path.write_text(json.dumps(project), encoding="utf-8")
         self.assertTrue(json.loads(self.command(*validate))["approved"])
         self.assertIn("APPROVED", self.command(*validate, "--human"))
+
+    def test_offline_workflow_matches_services(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "annotated"
+        root.mkdir()
+        workspace, cache, snapshot = annotated(root)
+        copy = shutil.copytree(root, root.parent / "copy")
+        key, revision = snapshot["project_id"], snapshot["revision"]
+        plan = split(workspace, key, revision, {"development": 1, "holdout": 1}, seed=42)
+        report = validate_dataset(workspace, cache, key, plan["snapshot_revision"], min_split=2)
+        reference = root.parent / "reference"
+        receipt = export_dataset(workspace, cache, LocalPackage(reference), report,
+                                 dataset_id="example", revision=3)
+
+        def run(action, *args, **kwargs):
+            result = self.invoke(self.python, "project", action, copy, key, *args, **kwargs)
+            self.assertEqual(result.stderr, "")
+            self.assertNotIn("private", result.stdout)
+            return result.stdout
+
+        weights = ["--seed", "42", "--development", "1", "--holdout", "1"]
+        saved = json.loads(run("split", str(revision), *weights))
+        self.assertEqual(saved, plan)
+        current = str(saved["snapshot_revision"])
+        self.assertEqual(json.loads(run("split", current, *weights)), plan)
+        self.assertEqual(json.loads(run("check-split", current)), plan)
+        stats = json.loads(run("stats", current, "--min-split", "2"))
+        self.assertEqual(stats["coverage"], report["coverage"])
+        approval = run("validate", current, "--min-split", "2")
+        self.assertEqual(json.loads(approval), report)
+        target = root.parent / "actual"
+        output = run("export", current, target, "--dataset-id", "example",
+                     "--dataset-revision", "3", stdin=approval)
+        self.assertEqual(json.loads(output), receipt)
+
+        def files(folder):
+            return {p.relative_to(folder): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+        self.assertEqual(files(target), files(reference))
+
+    def test_export_requires_current_approval_and_cleans_up_on_interrupt(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "annotated"
+        root.mkdir()
+        _, _, report = example(root)
+        target = root.parent / "target"
+        approval = json.dumps(report)
+        identity = [root, report["project_id"], str(report["snapshot_revision"])]
+        command = [self.python, "project", "export", *identity, target,
+                   "--dataset-id", "reviewed", "--dataset-revision", "1"]
+
+        def reject(*args, stdin=approval, expected=1, **kwargs):
+            result = self.invoke(*command, *args, stdin=stdin, expected=expected, **kwargs)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("private", result.stderr)
+            self.assertFalse(target.exists())
+            self.assertFalse(list(target.parent.glob(".studio-pending-*")))
+            return result.stderr
+
+        for data in ("", "private", "[]", '{"approved":false,"approved":true}',
+                     json.dumps(dict(report, approved=False)), json.dumps(dict(report, input_sha256="0"))):
+            reject(stdin=data)
+        reject("--distribution", "redistributable")
+        reject("--quota-bytes", "0")
+        reject("--quota-bytes", "invalid", expected=2)
+        self.assertIn("quota", reject("--quota-bytes", "1"))
+        self.assertIn("Cancelled", reject(interrupt_on=".png", expected=130))
+        denied = self.invoke(self.python, "project", "validate", *identity,
+                             "--distribution", "redistributable", expected=1)
+        self.assertIn("invalid-authorization", {e["code"] for e in json.loads(denied.stdout)["errors"]})
+        reject("--distribution", "redistributable", stdin=denied.stdout)
+        self.command(self.python, "project", "review-source", *identity, "source-a", "revoked",
+                     stdin='{"reviewer":"private-id","evidence":"private-proof"}')
+        reject()
+        identity[-1] = str(int(identity[-1]) + 1)
+        blocked = self.invoke(self.python, "project", "validate", *identity, expected=1)
+        self.assertIn("invalid-authorization", {e["code"] for e in json.loads(blocked.stdout)["errors"]})
+
+    def test_split_weights_and_confirmed_links(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "linked"
+        root.mkdir()
+        workspace, _, snapshot = annotated(root)
+        command = [self.python, "project", "split", root, snapshot["project_id"],
+                   str(snapshot["revision"]), "--seed", "0", "--validation", "2",
+                   "--exact", "frame-a", "frame-b", "--near", "frame-b", "frame-a"]
+        self.assertIn("independent", self.command(*command, "--training", "1", expected=1))
+        plan = json.loads(self.command(*command))
+        self.assertEqual(plan["weights"], {"validation": 2})
+        self.assertEqual(workspace.open()["split_plan"]["links"],
+                         [["exact", "frame-a", "frame-b"], ["near", "frame-a", "frame-b"]])
+
+    def test_extract_signal_checkpoint_and_decoder_rejection(self):
+        self.command(self.base, "setup", self.env)
+        root = self.checkout.parent / "project"
+        root.mkdir()
+        media = root.parent / "media"
+        media.mkdir()
+        tables = box(b"stsz", struct.pack(">III", 0, 1, 4))
+        tables += box(b"stts", struct.pack(">IIII", 0, 1, 4, 8000))
+        (media / "private.mp4").write_bytes(movie(tables=tables))
+        self.command(self.python, "project", "create", root, "Review")
+        register = [self.python, "project", "import", root, "--media-root", media, "private.mp4",
+                    "--origin", "synthetic", "--created", "2026-12-30",
+                    "--retain-decision", "test", "--expires", "never"]
+        self.command(*register, interrupt_on=".mp4", expected=130)
+        source = json.loads(self.command(*register))["results"][0]
+        self.assertEqual(source["status"], "imported")
+        binary = media / "private.exe"
+        binary.write_bytes(b"wrong build")
+        args = [self.python, "project", "extract", root, source["source_id"], "job",
+                "--media-root", media, "--ffmpeg", binary, "--quota-bytes", "50000"]
+        periodic = [*args, "--interval-ms", "1000"]
+        stopped = self.invoke(*periodic, interrupt_on=".mp4", expected=130)
+        self.assertEqual(json.loads(stopped.stdout)["jobs"]["job"], "cancelled")
+        self.assertIn("cancelled", self.command(self.python, "project", "open", root))
+        failed = self.invoke(*periodic, expected=1)
+        self.assertEqual(json.loads(failed.stderr)["phase"], "verify")
+        self.assertIn("verified external", json.loads(failed.stdout)["results"][0]["message"])
+        self.assertNotIn("private", failed.stdout + failed.stderr)
+        self.command(*args, "--timestamps-ms", "-1", expected=1)
+        self.command(*periodic, "--timestamps-ms", "0", expected=2)
+
+    def test_workflow_help_and_usage_errors(self):
+        for action in ("import", "extract", "stats", "split", "check-split", "validate", "export"):
+            with self.subTest(action=action):
+                command = [self.base, "project", action]
+                self.assertIn("usage:", self.invoke(*command, "--help").stdout)
+                self.assertIn("required", self.invoke(*command, expected=2).stderr)
 
     def test_reject_checkout_and_preserve_existing_directory(self):
         local = self.tool / ".venv"
